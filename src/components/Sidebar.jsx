@@ -14,21 +14,24 @@ import {
   User as UserIcon,
   HardDrive,
   ListChecks,
+  Settings,
 } from "lucide-react";
 import { AuthContext } from "../authContext/AuthContext";
+import UserProfileModal from "./UserProfileModal";
 import companyLogo from "../assets/logo.jpg";
 
 export default function Sidebar({ currentTab, setCurrentTab }) {
   const [isOpen, setIsOpen] = useState(false);
-  const { logoutUser, user } = useContext(AuthContext);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { logoutUser, user, updateUser } = useContext(AuthContext);
 
   const isAdmin = user?.role === 'ADMIN' || user?.is_superuser;
 
   const baseMenuItems = [
-    { id: "clientes", label: "Clientes", icon: Users, badge: "0" },
+    { id: "clientes", label: "Clientes", icon: Users, badge: "" },
     { id: "equipamentos", label: "Equipamentos / Sistemas", icon: HardDrive },
     { id: "checklists", label: "Modelos de Checklist", icon: ListChecks },
-    { id: "os", label: "Ordens de Serviço", icon: FileText, badge: "0" },
+    { id: "os", label: "Ordens de Serviço", icon: FileText, badge: "" },
   ];
 
   const handleTabClick = (id) => {
@@ -168,19 +171,25 @@ export default function Sidebar({ currentTab, setCurrentTab }) {
 
         {/* RODAPÉ DA SIDEBAR - PERMANECE FIXO NO FUNDO */}
         <div className="pt-4 border-t border-slate-800 space-y-3 shrink-0">
-          {/* Card com os dados do Utilizador */}
-          <div className="flex items-center gap-3 px-3 py-2 bg-[#1e2732]/50 rounded-lg">
-            <div className="w-10 h-10 bg-amber-500/20 border border-amber-500/40 rounded-full flex items-center justify-center font-bold text-amber-400 text-base shrink-0">
-              {userInitial}
+          {/* Card com os dados do Utilizador (Clicável para abrir a modal de perfil) */}
+          <div 
+            onClick={() => setIsProfileOpen(true)}
+            className="flex items-center justify-between px-3 py-2 bg-[#1e2732]/50 hover:bg-[#1e2732] rounded-xl cursor-pointer transition border border-transparent hover:border-amber-500/30 group"
+          >
+            <div className="flex items-center gap-3 overflow-hidden">
+              <div className="w-10 h-10 bg-amber-500/20 border border-amber-500/40 rounded-full flex items-center justify-center font-bold text-amber-400 text-base shrink-0">
+                {userInitial}
+              </div>
+              <div className="overflow-hidden">
+                <p style={{ fontSize: 12 }} className="text-sm font-bold text-white truncate">
+                  {user?.first_name || user?.username || "Utilizador"}
+                </p>
+                <p style={{ fontSize: 12 }} className="text-xs text-slate-400 truncate">
+                  {user?.email || "Editar perfil"}
+                </p>
+              </div>
             </div>
-            <div className="overflow-hidden">
-              <p className="text-sm font-bold text-white truncate">
-                {user?.username || ""}
-              </p>
-              <p className="text-xs text-slate-400 truncate">
-                {user?.email || `user_id: ${user?.user_id || "---"}`}
-              </p>
-            </div>
+            <Settings size={14} className="text-slate-500 group-hover:text-amber-400 transition shrink-0" />
           </div>
 
           {/* Botão de Sair */}
@@ -193,6 +202,19 @@ export default function Sidebar({ currentTab, setCurrentTab }) {
           </button>
         </div>
       </aside>
+
+      {/* Modal de Edição de Perfil */}
+      <UserProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        onProfileUpdated={(updatedData) => {
+          updateUser({
+            first_name: updatedData.first_name,
+            last_name: updatedData.last_name,
+            email: updatedData.email,
+          });
+        }}
+      />
     </>
   );
 }

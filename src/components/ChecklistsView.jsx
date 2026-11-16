@@ -211,7 +211,7 @@ export default function ChecklistsView() {
             }
             .photo-container {
               width: 100%;
-              height: 400px; /* Altura fixa rigorosa para todas as caixas de foto */
+              height: 160px; 
               background-color: #f9f9f9;
               border: 1px solid #ccc;
               display: flex;
@@ -221,19 +221,22 @@ export default function ChecklistsView() {
               overflow: hidden;
             }
             .photo-img {
-              width: 100%;
-              height: 100%;
-              object-fit: cover; /* Preenche a caixa uniformemente mantendo padrão idêntico */
+              max-width: 100%;
+              max-height: 100%;
+              object-fit: contain;
             }
             .photo-caption {
               font-size: 9px;
               font-weight: bold;
               color: #222;
-              text-align: left;
-              margin-top: 4px;
+              text-align: center; /* Alterado de left para center */
+              margin-top: 2px;
               padding: 2px 4px;
               background: #f0f0f0;
               border: 1px solid #ddd;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
             }
           </style>
         </head>
@@ -378,13 +381,13 @@ export default function ChecklistsView() {
         <tr>
           ${row.map(p => `
             <td width="50%" style="width: 50%; border: 1.5px solid #000; padding: 8px; text-align: center; vertical-align: top;">
-              <div style="background-color: #f9f9f9; border: 1px solid #ccc; padding: 4px; margin-bottom: 4px;">
-                <img src="${p.base64Image}" style="width: 100%; max-height: 250px; object-fit: contain;" />
-              </div>
-              <div style="font-size: 8.5pt; font-weight: bold; text-align: left; background: #f0f0f0; padding: 3px; border: 1px solid #ddd;">
-                ${p.label || "Sem descrição"}
-              </div>
-            </td>
+                  <div style="background-color: #f9f9f9; border: 1px solid #ccc; padding: 6px; margin-bottom: 4px; height: 150px;">
+                    <img src="${p.base64Image}" width="220" height="135" style="width: 220px; height: 135px; max-height: 135px; object-fit: contain; display: block; margin: 0 auto;" />
+                  </div>
+                  <div style="font-size: 8.5pt; font-weight: bold; text-align: center; background: #f0f0f0; padding: 3px; border: 1px solid #ddd;">
+                    ${p.label || "Sem descrição"}
+                  </div>
+                </td>
           `).join("")}
           ${row.length === 1 ? '<td width="50%" style="width: 50%; border: 1.5px solid #000; padding: 8px;"></td>' : ''}
         </tr>

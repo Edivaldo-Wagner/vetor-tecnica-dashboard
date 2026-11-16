@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useContext, useRef } from "react";
 import { X, RotateCcw, Upload } from "lucide-react";
 //import { syncOrderSignature } from "../services/api";
+import { AuthContext } from "../authContext/AuthContext";
 import SignatureCanvas from "react-signature-canvas";
 import assignMain from "../assets/assign-main.png";
 
@@ -19,6 +20,7 @@ export default function ExecuteServiceOrderModal({
   // Estados para os nomes das assinaturas
   const [clientName, setClientName] = useState("");
   const [technicianName, setTechnicianName] = useState("");
+  const { user } = useContext(AuthContext);
 
   const clientSigRef = useRef(null);
 
@@ -216,13 +218,13 @@ export default function ExecuteServiceOrderModal({
                 </div>
 
                 {/* Assinatura Fixa do Técnico */}
-                <div className="space-y-2 border p-4 rounded-xl bg-slate-50/50">
+                <div className="space-y-2 border p-4 rounded-xl bg-slate-50/50"> 
                   <label className="block text-xs font-bold text-slate-700">
                     ASSINATURA DO TÉCNICO RESPONSÁVEL
                   </label>
                   <input
                     type="text"
-                    value="Guilherme C. Junior"
+                    value={user?.first_name || ""}
                     disabled
                     className="w-full px-3 py-1.5 border rounded-lg text-xs bg-slate-100 text-slate-600 cursor-not-allowed font-medium"
                   />

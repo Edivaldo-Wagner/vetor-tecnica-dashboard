@@ -29,11 +29,23 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
     
     def get_permissions(self):
-        # Permite que qualquer utilizador autenticado veja a lista (GET),
-        # mas exige o perfil de admin para criar, atualizar ou apagar.
-        if self.action in ['list', 'retrieve']:
+        if self.action in ['list', 'retrieve', 'me']:
             return [IsAuthenticated()]
         return [IsAdminUserCustom()]
+
+    @action(detail=False, methods=['get', 'put', 'patch'], url_path='me')
+    def me(self, request):
+        user = request.user
+        if request.method == 'GET':
+            serializer = self.get_serializer(user)
+            return Response(serializer.data)
+        
+        # Atualização dos dados do próprio utilizador
+        serializer = self.get_serializer(user, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod

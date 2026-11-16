@@ -1,3 +1,4 @@
+// src/authContext/AuthContext.jsx
 import { createContext, useState } from 'react';
 
 export const AuthContext = createContext();
@@ -32,7 +33,6 @@ export const AuthProvider = ({ children }) => {
   
   const loginUser = async (username, password) => {
     try {
-      // ✅ URL corrigida para bater exatamente com a tua urls.py do Django
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -66,8 +66,15 @@ export const AuthProvider = ({ children }) => {
     sessionStorage.removeItem('@vetortecnica:os_activeTab');
   };
 
+  const updateUser = (newData) => {
+    setUser((prevUser) => ({
+      ...prevUser,
+      ...newData,
+    }));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, tokens, loginUser, logoutUser }}>
+    <AuthContext.Provider value={{ user, tokens, loginUser, logoutUser, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

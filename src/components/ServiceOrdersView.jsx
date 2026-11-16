@@ -399,7 +399,7 @@ export default function ServiceOrdersView() {
             }
             .photo-container {
               width: 100%;
-              height: 400px;
+              height: 160px; 
               background-color: #f9f9f9;
               border: 1px solid #ccc;
               display: flex;
@@ -409,15 +409,15 @@ export default function ServiceOrdersView() {
               overflow: hidden;
             }
             .photo-img {
-              width: 100%;
-              height: 100%;
-              object-fit: cover;
+              max-width: 100%;
+              max-height: 100%;
+              object-fit: contain;
             }
             .photo-caption {
               font-size: 9px;
               font-weight: bold;
               color: #222;
-              text-align: left;
+              text-align: center; 
               margin-top: 2px;
               padding: 2px 4px;
               background: #f0f0f0;
@@ -426,8 +426,16 @@ export default function ServiceOrdersView() {
               overflow: hidden;
               text-overflow: ellipsis;
             }
+            .signature-page {
+              page-break-before: always;
+              height: 100vh;
+              display: flex;
+              flex-direction: column;
+              justify-content: flex-end; /* Empurra o conteúdo para o fundo da página */
+              box-sizing: border-box;
+              padding-bottom: 30px;
+            }
             .signature-section {
-              margin-top: 20px;
               page-break-inside: avoid;
             }
             .signature-table {
@@ -535,6 +543,7 @@ export default function ServiceOrdersView() {
           ` : ""}
 
           <!-- BLOCO DE ASSINATURAS NO PDF -->
+          <div class="signature-page">
           <div class="signature-section">
             <div class="section-title">Assinaturas e Validação</div>
             <table class="signature-table">
@@ -581,6 +590,7 @@ export default function ServiceOrdersView() {
                 </td>
               </tr>
             </table>
+          </div>
           </div>
 
           <script>
@@ -710,10 +720,10 @@ export default function ServiceOrdersView() {
             <tr>
               ${row.map(p => `
                 <td width="50%" style="width: 50%; border: 1.5px solid #000; padding: 8px; text-align: center; vertical-align: top;">
-                  <div style="background-color: #f9f9f9; border: 1px solid #ccc; padding: 4px; margin-bottom: 4px;">
-                    <img src="${p.image}" style="width: 100%; max-height: 250px; object-fit: contain;" />
+                  <div style="background-color: #f9f9f9; border: 1px solid #ccc; padding: 6px; margin-bottom: 4px; height: 150px;">
+                    <img src="${p.image}" width="220" height="135" style="width: 220px; height: 135px; max-height: 135px; object-fit: contain; display: block; margin: 0 auto;" />
                   </div>
-                  <div style="font-size: 8.5pt; font-weight: bold; text-align: left; background: #f0f0f0; padding: 3px; border: 1px solid #ddd;">
+                  <div style="font-size: 8.5pt; font-weight: bold; text-align: center; background: #f0f0f0; padding: 3px; border: 1px solid #ddd;">
                     ${p.label || "Sem descrição"}
                   </div>
                 </td>
@@ -902,10 +912,13 @@ export default function ServiceOrdersView() {
         </table>
       ` : ""}
 
-      <!-- ASSINATURAS -->
-      <table width="100%" style="width: 100% !important; border-collapse: collapse; mso-yfti-tbllook: 1194;">
-        <tr><td style="border: none; height: 16px; font-size: 1px; line-height: 1px; padding: 0;">&nbsp;</td></tr>
-      </table>
+      <!-- ASSINATURAS EM PÁGINA ISOLADA E NO FUNDO NO WORD -->
+      <br clear="all" style="page-break-before: always;" />
+
+      <!-- Parágrafo espaçador: o Word respeita margin-top em <p> após quebra de página -->
+      <p style="margin-top: 20cm; margin-bottom: 0; font-size: 1pt; line-height: 1pt;">&nbsp;</p>
+      
+      <!-- Tabela espaçadora: a altura em 'cm' dentro do <td> é o que o Word realmente respeita -->
       <table width="100%" style="width: 100% !important; table-layout: fixed; border-collapse: collapse;">
         <colgroup>
           <col style="width: 50%;">
