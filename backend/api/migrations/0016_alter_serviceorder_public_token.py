@@ -4,16 +4,30 @@ import uuid
 from django.db import migrations, models
 
 
+def populate_unique_public_tokens(apps, schema_editor):
+    ServiceOrder = apps.get_model("api", "ServiceOrder")
+    seen = set()
+    for order in ServiceOrder.objects.order_by("id"):
+        if not order.public_token or order.public_token in seen:
+            new_token = uuid.uuid4()
+            while new_token in seen:
+                new_token = uuid.uuid4()
+            order.public_token = new_token
+            order.save(update_fields=["public_token"])
+        seen.add(order.public_token)
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('api', '0015_serviceorder_public_token'),
+        ("api", "0015_serviceorder_public_token"),
     ]
 
     operations = [
+        migrations.RunPython(populate_unique_public_tokens, migrations.RunPython.noop),
         migrations.AlterField(
-            model_name='serviceorder',
-            name='public_token',
+            model_name="serviceorder",
+            name="public_token",
             field=models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
         ),
     ]
