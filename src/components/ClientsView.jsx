@@ -63,7 +63,7 @@ export default function ClientesView({ setCurrentTab }) {
       </div>
 
       {/* Tabela de Clientes */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden p-6">
+      <div className="bg-transparent md:bg-white rounded-xl md:border border-gray-100 md:shadow-sm overflow-hidden p-0 md:p-6">
         {loading && (
           <p className="text-xs text-gray-500 py-4 font-mono">
             A carregar clientes da base de dados...
@@ -77,6 +77,8 @@ export default function ClientesView({ setCurrentTab }) {
         )}
 
         {!loading && !error && (
+          <>
+          <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-gray-100 text-[10px] font-mono text-gray-400 uppercase tracking-wider">
@@ -171,6 +173,94 @@ export default function ClientesView({ setCurrentTab }) {
               )}
             </tbody>
           </table>
+          </div>
+
+          {/* Cartões mobile de Clientes */}
+          <div className="md:hidden space-y-3">
+            {clients.length === 0 ? (
+              <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-sm text-gray-400">
+                Nenhum cliente cadastrado na base de dados.
+              </div>
+            ) : (
+              clients.map((client) => {
+                const isAtivo = (client.status || "ativo") === "ativo";
+
+                return (
+                  <article key={client.id} className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                          Cliente
+                        </p>
+                        <h3 className="text-base font-bold text-slate-800 break-words">
+                          {client.name}
+                        </h3>
+                      </div>
+
+                      <span className={`shrink-0 inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-full ${
+                        isAtivo ? "bg-emerald-50 text-emerald-700" : "bg-amber-100/70 text-amber-800"
+                      }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${isAtivo ? "bg-emerald-500" : "bg-amber-500"}`}></span>
+                        {client.status || "ativo"}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 border-t border-gray-100 pt-3">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                          Contrato
+                        </p>
+                        <p className="text-xs text-gray-600 font-mono break-words">
+                          {client.contract_code || "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                          Ordens ativas
+                        </p>
+                        <p className="text-xs text-gray-600 font-mono">
+                          {client.active_orders_count ?? 0}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-gray-100 pt-3 space-y-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                        Ações do cliente
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCreateOSForClient(client.id)}
+                          className="min-h-11 px-1 py-2 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg text-[11px] font-semibold flex flex-col items-center justify-center gap-1 transition"
+                        >
+                          <FileText size={16} />
+                          Criar O.S.
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(client)}
+                          className="min-h-11 px-1 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-[11px] font-semibold flex flex-col items-center justify-center gap-1 transition"
+                        >
+                          <Edit2 size={16} />
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(client.id, client.name)}
+                          className="min-h-11 px-1 py-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-[11px] font-semibold flex flex-col items-center justify-center gap-1 transition"
+                        >
+                          <Trash2 size={16} />
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+          </>
         )}
       </div>
 

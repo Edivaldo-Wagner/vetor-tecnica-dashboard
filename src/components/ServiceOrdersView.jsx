@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Plus, Play, CheckCircle2, Clock, AlertCircle, FileText, CheckCircle, Edit, Trash2 } from "lucide-react";
+import { Plus, Play, CheckCircle2, Clock, AlertCircle, FileText, CheckCircle, Edit, Trash2, Copy, Check, ExternalLink, X } from "lucide-react";
 import api from "../services/api";
 import { 
   getServiceOrders, 
@@ -12,6 +12,7 @@ import {
   updateServiceOrder, 
   deleteServiceOrder
 } from "../services/api";
+import { buildServiceOrderReportHtml } from "../utils/serviceOrderReportHtml";
 import ExecuteServiceOrderModal from "./ExecuteServiceOrderModal";
 import NewServiceOrderModal from "./NewServiceOrderModal";
 import assignMain from "../assets/assign-main.png";
@@ -36,6 +37,13 @@ export default function ServiceOrdersView() {
   const [isExecuteOpen, setIsExecuteOpen] = useState(false);
   const [isNewOpen, setIsNewOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [shareLinkModal, setShareLinkModal] = useState({
+  isOpen: false,
+  url: "",
+  osNumber: "",
+  clientName: "",
+});
+const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -50,6 +58,36 @@ export default function ServiceOrdersView() {
       setIsNewOpen(true);
     }
   }, []);
+
+  const handleOpenShareLinkModal = async (os) => {
+    const signLink = `${window.location.origin}/assinar/${os.public_token}`;
+    setShareLinkModal({
+      isOpen: true,
+      url: signLink,
+      osNumber: os.os_number,
+      clientName: os.client_name || "",
+    });
+    setCopiedLink(false);
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(signLink);
+        setCopiedLink(true);
+      }
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const handleCopyModalLink = async () => {
+    if (!shareLinkModal.url) return;
+    try {
+      await navigator.clipboard.writeText(shareLinkModal.url);
+      setCopiedLink(true);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -150,458 +188,7 @@ export default function ServiceOrdersView() {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
-    const formatDate = (dateStr) => {
-      if (!dateStr) return "—";
-      return new Date(dateStr).toLocaleString("pt-PT");
-    };
-
-    const techNames = os.technicians_details && os.technicians_details.length > 0
-      ? os.technicians_details.map(t => t.name || t.email).join(", ") 
-      : "Aguardando atribuição";
-
-    const renderEquipmentsHtml = () => {
-      if (!os.order_equipments || os.order_equipments.length === 0) {
-        return `
-          <div style="text-align: center; padding: 15px; font-style: italic; color: #666; border: 1.5px dashed #000; margin-bottom: 10px;">
-            Nenhum checklist/equipamento associado a esta Ordem de Serviço.
-          </div>
-        `;
-      }
-
-      return os.order_equipments.map((eqItem) => {
-        const categories = eqItem.categories || [];
-        
-        const matchedTemplate = templates.find(
-          (t) => t.id === eqItem.template || t.name === eqItem.template_name
-        );
-        
-        const photos = eqItem.photos || (matchedTemplate && matchedTemplate.photos) || (eqItem.template && eqItem.template.photos) || [];
-
-        if (categories.length === 0 && photos.length === 0) {
-          return `
-            <div class="section-title">Equipamento: ${eqItem.equipment_name || eqItem.equipment}</div>
-            <div style="text-align: center; padding: 10px; font-style: italic; color: #666; border: 1px solid #000; margin-bottom: 8px;">
-              Template de checklist não vinculado ou sem categorias.
-            </div>
-          `;
-        }
-
-        const categoriesHtml = categories.map((cat) => {
-          const items = cat.items || [];
-          const itemsHtml = items.length > 0 
-            ? items.map((item) => `
-                <tr>
-                  <td class="col-label">${item.label}</td>
-                  <td class="col-status">${item.status || "SIM"}</td>
-                  <td class="col-obs">${item.observation || item.value || ""}</td>
-                </tr>
-              `).join("")
-            : `
-                <tr>
-                  <td colspan="3" style="text-align: center; font-style: italic; color: #666;">Nenhum item nesta categoria.</td>
-                </tr>
-              `;
-
-          return `
-            <table class="checklist-table">
-              <thead>
-                <tr class="cat-header">
-                  <th colspan="3" style="text-align: left;">${cat.title}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${itemsHtml}
-              </tbody>
-            </table>
-          `;
-        }).join("");
-
-        const photosHtml = photos.length > 0 ? `
-          <div class="photo-section-title">Relatório Fotográfico - ${eqItem.equipment_name || "Equipamento"}</div>
-          <table class="photo-grid">
-            ${photos.reduce((rows, photo, index) => {
-              if (index % 2 === 0) rows.push([]);
-              rows[rows.length - 1].push(photo);
-              return rows;
-            }, []).map(row => `
-              <tr>
-                ${row.map(p => `
-                  <td class="photo-cell">
-                    <div class="photo-container">
-                      <img src="${p.image}" class="photo-img" alt="Foto de Inspeção" />
-                    </div>
-                    <div class="photo-caption">${p.label || "Sem descrição"}</div>
-                  </td>
-                `).join("")}
-                ${row.length === 1 ? '<td class="photo-cell" style="border: 1.5px solid #000;"></td>' : ''}
-              </tr>
-            `).join("")}
-          </table>
-        ` : "";
-
-        return `
-          <div class="section-title">Equipamento: ${eqItem.equipment_name || eqItem.equipment}</div>
-          ${categoriesHtml}
-          ${photosHtml}
-        `;
-      }).join("");
-    };
-
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Ordem de Serviço - #${os.os_number}</title>
-          <style>
-            body {
-              font-family: Arial, Helvetica, sans-serif;
-              font-size: 10px;
-              color: #000;
-              margin: 0;
-              padding: 0;
-              position: relative;
-              min-height: 100vh;
-            }
-            .header-table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-bottom: 5px;
-            }
-            .header-table td {
-              border: 1.5px solid #000;
-              padding: 4px 6px;
-              vertical-align: middle;
-            }
-            .title-box {
-              font-weight: bold;
-              text-transform: uppercase;
-            }
-            .title-main {
-              font-size: 13px;
-              margin-bottom: 2px;
-            }
-            .title-sub {
-              font-size: 9px;
-            }
-            .logo-cell {
-              width: 130px;
-              text-align: center;
-              padding: 2px !important;
-            }
-            .watermark-container {
-              display: flex;
-              position: fixed;
-              top: 0;
-              left: 0;
-              width: 100vw;
-              height: 100vh;
-              align-items: center;
-              justify-content: center;
-              z-index: -1;
-              pointer-events: none;
-            }
-            @media print {
-              .watermark-img {
-                width: 210mm;
-                height: 220mm;
-                object-fit: fill;
-                opacity: 1;
-              }
-            }
-            .logo-img {
-              max-height: 45px;
-              max-width: 120px;
-              object-fit: contain;
-            }
-            .info-table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-bottom: 10px;
-            }
-            .info-table td {
-              border: 1.5px solid #000;
-              padding: 4px 5px;
-              font-size: 8.5px;
-            }
-            .bg-gray {
-              background-color: #e5e5e5;
-              font-weight: bold;
-            }
-            .checklist-table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-bottom: 8px;
-            }
-            .checklist-table td, .checklist-table th {
-              border: 1.5px solid #000;
-              padding: 3px 5px;
-              font-size: 9px;
-            }
-            .cat-header {
-              background-color: #e5e5e5;
-              font-weight: bold;
-              text-transform: uppercase;
-              font-size: 9.5px;
-            }
-            .col-label {
-              width: 55%;
-              text-align: left;
-            }
-            .col-status {
-              width: 15%;
-              text-align: center;
-              font-weight: bold;
-            }
-            .col-obs {
-              width: 30%;
-              text-align: left;
-            }
-            .section-title {
-              font-weight: bold;
-              font-size: 10px;
-              text-transform: uppercase;
-              background-color: #e5e5e5;
-              border: 1.5px solid #000;
-              padding: 4px 6px;
-              margin-top: 10px;
-              margin-bottom: 4px;
-            }
-            .text-box {
-              border: 1.5px solid #000;
-              padding: 6px;
-              font-size: 9px;
-              margin-bottom: 10px;
-              min-height: 25px;
-            }
-            .photo-section-title {
-              font-size: 10.5px;
-              font-weight: bold;
-              text-transform: uppercase;
-              background-color: #333;
-              color: #fff;
-              padding: 4px 6px;
-              margin-top: 10px;
-              margin-bottom: 4px;
-              border: 1.5px solid #000;
-            }
-            .photo-grid {
-              width: 100%;
-              border-collapse: collapse;
-              margin-bottom: 10px;
-              table-layout: fixed;
-            }
-            .photo-cell {
-              width: 50%;
-              border: 1.5px solid #000;
-              padding: 6px;
-              vertical-align: top;
-              text-align: center;
-            }
-            .photo-container {
-              width: 100%;
-              height: 160px; 
-              background-color: #f9f9f9;
-              border: 1px solid #ccc;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              margin-bottom: 4px;
-              overflow: hidden;
-            }
-            .photo-img {
-              max-width: 100%;
-              max-height: 100%;
-              object-fit: contain;
-            }
-            .photo-caption {
-              font-size: 9px;
-              font-weight: bold;
-              color: #222;
-              text-align: center; 
-              margin-top: 2px;
-              padding: 2px 4px;
-              background: #f0f0f0;
-              border: 1px solid #ddd;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            }
-            .signature-page {
-              page-break-before: always;
-              height: 100vh;
-              display: flex;
-              flex-direction: column;
-              justify-content: flex-end; /* Empurra o conteúdo para o fundo da página */
-              box-sizing: border-box;
-              padding-bottom: 30px;
-            }
-            .signature-section {
-              page-break-inside: avoid;
-            }
-            .signature-table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-top: 5px;
-            }
-            .signature-cell {
-              width: 50%;
-              border: 1.5px solid #000;
-              padding: 10px;
-              text-align: center;
-              vertical-align: bottom;
-            }
-            .signature-img-box {
-              height: 60px;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              margin-bottom: 5px;
-            }
-            .signature-img {
-              max-height: 50px;
-              max-width: 180px;
-              object-fit: contain;
-            }
-            .signature-line {
-              border-top: 1px solid #000;
-              margin-top: 5px;
-              padding-top: 4px;
-              font-weight: bold;
-              font-size: 9px;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="watermark-container">
-            <img src="${markWater}" class="watermark-img" alt="Marca d'água" />
-          </div>
-          <table class="header-table">
-            <tr>
-              <td class="title-box">
-                <div class="title-main">RELATÓRIO DE EXECUÇÃO DE SERVIÇO</div>
-                <div class="title-sub">ORDEM DE SERVIÇO Nº ${os.os_number}</div>
-              </td>
-              <td class="logo-cell" style="width: 100px;">
-                <div style="font-size: 7px; color: #666; margin-bottom: 2px; font-weight: bold;">EMPRESA</div>
-                <img src="${companyLogo}" class="logo-img" alt="Logo Empresa" />
-              </td>
-              <td class="logo-cell" style="width: 100px;">
-                <div style="font-size: 7px; color: #666; margin-bottom: 2px; font-weight: bold;">CLIENTE</div>
-                ${os.client_logo ? `
-                  <img src="${os.client_logo}" class="logo-img" alt="Logo Cliente" />
-                ` : `
-                  <div style="font-size: 8px; font-style: italic; color: #999; height: 35px; display: flex; align-items: center; justify-content: center;">Sem logo</div>
-                `}
-              </td>
-            </tr>
-          </table>
-
-          <table class="info-table">
-            <tr>
-              <td class="bg-gray" style="width: 12%;">CLIENTE</td>
-              <td style="width: 53%; font-weight: bold;">${os.client_name || "—"}</td>
-              <td class="bg-gray" style="width: 10%;">OS Nº</td>
-              <td style="width: 25%; font-weight: bold;">#${os.os_number}</td>
-            </tr>
-            <tr>
-              <td class="bg-gray">DATA/HORA</td>
-              <td>Início: ${formatDate(os.execution_start)} - ${formatDate(os.execution_end)}</td>
-              <td class="bg-gray">CHECK-IN / OUT</td>
-              <td>In: ${formatDate(os.execution_start)} | Out: ${formatDate(os.execution_end)}</td>
-            </tr>
-            <tr>
-              <td class="bg-gray">TÉCNICO</td>
-              <td colspan="3">${techNames}</td>
-            </tr>
-          </table>
-
-          ${os.execution_address ? `
-            <div class="section-title">Local da Execução</div>
-            <div class="text-box">${os.execution_address}</div>
-          ` : ""}
-
-          ${os.scope ? `
-            <div class="section-title">Escopo do Serviço</div>
-            <div class="text-box">${os.scope}</div>
-          ` : ""}
-
-          ${os.instructions ? `
-            <div class="section-title">Instruções / Observações Técnicas</div>
-            <div class="text-box">${os.instructions}</div>
-          ` : ""}
-
-          ${renderEquipmentsHtml()}
-
-          ${os.complementary_services ? `
-            <div class="section-title">Serviços Complementares Executados</div>
-            <div class="text-box">${os.complementary_services}</div>
-          ` : ""}
- 
-          ${os.conclusions ? `
-            <div class="section-title">Conclusões Técnicas / Parecer Final</div>
-            <div class="text-box">${os.conclusions}</div>
-          ` : ""}
-
-          <!-- BLOCO DE ASSINATURAS NO PDF -->
-          <div class="signature-page">
-          <div class="signature-section">
-            <div class="section-title">Assinaturas e Validação</div>
-            <table class="signature-table">
-              <tr>
-                <td class="signature-cell">
-                  <div class="signature-img-box">
-                    <img src="${assignMain}" class="signature-img" alt="Assinatura Técnico" onerror="this.style.display='none'" />
-                  </div>
-                  <div class="signature-line">
-                    Guilherme C. Junior<br/>
-                    <span style="font-weight: normal; font-size: 8px;">Técnico Responsável</span>
-                  </div>
-                </td>
-                <td class="signature-cell">
-                  <div class="signature-img-box">
-                    ${os.signature_details && os.signature_details.client_signature ? `
-                      <img src="${os.signature_details.client_signature}" class="signature-img" alt="Assinatura Cliente" />
-                    ` : `
-                      <div style="
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 6px;
-                        padding: 4px 10px;
-                        background-color: #fef2f2;
-                        color: #dc2626;
-                        border: 1px solid #fecaca;
-                        border-radius: 9999px;
-                        font-size: 10px;
-                        font-weight: 600;
-                        font-family: system-ui, -apple-system, sans-serif;
-                      ">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                          <line x1="18" y1="6" x2="6" y2="18"></line>
-                          <line x1="6" y1="6" x2="18" y2="18"></line>
-                        </svg>
-                        <span>Ainda não assinado pelo cliente</span>
-                      </div>
-                    `}
-                  </div>
-                  <div class="signature-line">
-                    ${os.signature_details?.client_name || os.client_name || "Cliente / Responsável"}<br/>
-                    <span style="font-weight: normal; font-size: 8px;">Representante do Cliente</span>
-                  </div>
-                </td>
-              </tr>
-            </table>
-          </div>
-          </div>
-
-          <script>
-            window.onload = function() {
-              window.print();
-            };
-          </script>
-        </body>
-      </html>
-    `;
-
+    const htmlContent = buildServiceOrderReportHtml(os, templates, { autoPrint: true });
     printWindow.document.write(htmlContent);
     printWindow.document.close();
   };
@@ -1026,7 +613,7 @@ export default function ServiceOrdersView() {
       </div>
 
       {/* Lista da Aba Ativa */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
@@ -1109,6 +696,15 @@ export default function ServiceOrdersView() {
                       </button>
 
                       <button
+                        type="button"
+                        onClick={() => handleOpenShareLinkModal(os)}
+                        className="px-3 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium rounded-lg text-xs inline-flex items-center gap-1.5 transition"
+                        title="Abrir link público de assinatura do cliente"
+                      >
+                        Link Assinatura
+                      </button>
+
+                      <button
                         onClick={() => {
                           setSelectedOrder(os);
                           setIsExecuteOpen(true);
@@ -1124,6 +720,145 @@ export default function ServiceOrdersView() {
             </tbody>
           </table>
         </div>
+      </div>
+
+
+
+      {/* Cartões de O.S. para telemóveis */}
+      <div className="md:hidden space-y-3">
+        {currentOrdersList.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+            {activeTab === "abertas"
+              ? "Nenhuma ordem de serviço aberta no momento."
+              : "Nenhuma ordem de serviço concluída registada."}
+          </div>
+        ) : (
+          currentOrdersList.map((os) => (
+            <article
+              key={os.id}
+              className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4"
+            >
+              {/* Identificação e estado */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Ordem de Serviço
+                  </p>
+                  <h3 className="text-lg font-extrabold text-slate-800">
+                    #{os.os_number}
+                  </h3>
+                </div>
+
+                <span className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase inline-flex items-center gap-1 ${
+                  os.status === "concluida"
+                    ? "bg-green-100 text-green-700"
+                    : os.status === "em_campo"
+                    ? "bg-blue-100 text-blue-700"
+                    : "bg-amber-100 text-amber-700"
+                }`}>
+                  {os.status === "concluida" && <CheckCircle2 size={12} />}
+                  {os.status === "em_campo" && <Clock size={12} />}
+                  {os.status === "aberta" && <AlertCircle size={12} />}
+                  {os.status}
+                </span>
+              </div>
+
+              {/* Dados do cliente */}
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Cliente
+                  </p>
+                  <p className="text-sm font-semibold text-slate-700 break-words">
+                    {os.client_name}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Início previsto
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {os.execution_start
+                      ? new Date(os.execution_start).toLocaleString("pt-PT")
+                      : "Não definido"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Ações — todas visíveis */}
+              <div className="border-t border-slate-100 pt-3 space-y-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Gestão da ordem
+                </p>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOrderToEdit(os);
+                      setIsNewOpen(true);
+                    }}
+                    className="min-h-10 px-2 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                  >
+                    <Edit size={14} /> Editar
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedOrder(os);
+                      setIsExecuteOpen(true);
+                    }}
+                    className="min-h-10 px-2 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                  >
+                    <Play size={14} /> Executar / Checklist
+                  </button>
+                </div>
+
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Documentos e partilha
+                </p>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleExportPDF(os)}
+                    className="min-h-10 px-2 py-2 bg-red-50 text-red-700 hover:bg-red-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                  >
+                    <FileText size={14} /> Exportar PDF
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExportWord(os)}
+                    className="min-h-10 px-2 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                  >
+                    <FileText size={14} /> Exportar Word
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenShareLinkModal(os)}
+                    className="col-span-2 min-h-10 px-3 py-2 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                  >
+                    <ExternalLink size={14} /> Link de Assinatura
+                  </button>
+                </div>
+
+                <div className="border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteOrder(os.id)}
+                    className="w-full min-h-10 px-3 py-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                  >
+                    <Trash2 size={14} /> Eliminar Ordem de Serviço
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))
+        )}
       </div>
 
       {/* Modais */}
@@ -1152,6 +887,86 @@ export default function ServiceOrdersView() {
         templates={templates}
         isLoading={isLoading}
       />
+
+      {shareLinkModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                  <FileText size={18} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    Link de Assinatura · O.S. #{shareLinkModal.osNumber}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {shareLinkModal.clientName ? `Cliente: ${shareLinkModal.clientName}` : "Partilha pública para assinatura"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareLinkModal((prev) => ({ ...prev, isOpen: false }))}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Envie este link ao responsável do cliente para visualizar o relatório e registar a assinatura digital sem necessidade de login.
+              </p>
+
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <input
+                  type="text"
+                  readOnly
+                  value={shareLinkModal.url}
+                  onFocus={(e) => e.target.select()}
+                  className="flex-1 bg-transparent text-xs text-slate-700 font-mono focus:outline-none px-1"
+                />
+                <button
+                  type="button"
+                  onClick={handleCopyModalLink}
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition shrink-0 ${
+                    copiedLink
+                      ? "bg-green-600 text-white"
+                      : "bg-slate-900 hover:bg-slate-800 text-white"
+                  }`}
+                >
+                  {copiedLink ? <Check size={14} /> : <Copy size={14} />}
+                  {copiedLink ? "Copiado" : "Copiar"}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-[11px] font-medium text-green-700">
+                  {copiedLink ? "Link copiado para a área de transferência." : "Clique em Copiar para guardar o link."}
+                </span>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={shareLinkModal.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3.5 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                  >
+                    <ExternalLink size={13} /> Abrir página
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setShareLinkModal((prev) => ({ ...prev, isOpen: false }))}
+                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition"
+                  >
+                    Fechar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

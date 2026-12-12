@@ -1,4 +1,14 @@
+import io
+import base64
 import requests
+from django.shortcuts import get_object_or_404
+from django.http import HttpResponse
+from django.core.files.base import ContentFile
+from rest_framework.views import APIView
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
+from django.utils.decorators import method_decorator
+from django.views.decorators.clickjacking import xframe_options_exempt
 from django.conf import settings
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import viewsets, parsers, generics, status
@@ -394,3 +404,173 @@ class EquipmentViewSet(viewsets.ModelViewSet):
         if client_id:
             queryset = queryset.filter(client_id=client_id)
         return queryset
+
+class PublicServiceOrderDetailView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, token):
+        os_obj = get_object_or_404(ServiceOrder, public_token=token)
+        serializer = ServiceOrderSerializer(os_obj, context={"request": request})
+        data = serializer.data
+
+        sig = ServiceOrderSignature.objects.filter(service_order=os_obj).first()
+        data["signature"] = {
+            "client_name": sig.client_name if sig else os_obj.client.name,
+            "client_signature": (
+                request.build_absolute_uri(sig.client_signature.url)
+                if sig and sig.client_signature else None
+            ),
+            "signed_at": sig.signed_at if sig else None,
+        }
+        return Response(data, status=status.HTTP_200_OK)
+
+
+@method_decorator(xframe_options_exempt, name='dispatch')
+class PublicServiceOrderPDFView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, token):
+        os_obj = get_object_or_404(ServiceOrder, public_token=token)
+        sig = ServiceOrderSignature.objects.filter(service_order=os_obj).first()
+
+        buffer = io.BytesIO()
+        p = canvas.Canvas(buffer, pagesize=A4)
+        width, height = A4
+        y = height - 50
+
+        p.setFont("Helvetica-Bold", 14)
+        p.drawString(45, y, f"RELATÓRIO DE EXECUÇÃO - O.S. #{os_obj.os_number}")
+        y -= 24
+
+        p.setFont("Helvetica", 10)
+        p.drawString(45, y, f"Cliente: {os_obj.client.name}")
+        y -= 16
+        p.drawString(45, y, f"Status: {os_obj.get_status_display()}")
+        y -= 16
+
+        if os_obj.execution_address:
+            p.drawString(45, y, f"Local: {os_obj.execution_address}")
+            y -= 16
+
+        if os_obj.scope:
+            p.setFont("Helvetica-Bold", 10)
+            p.drawString(45, y, "Escopo do Serviço:")
+            y -= 14
+            p.setFont("Helvetica", 9.5)
+            for line in str(os_obj.scope).splitlines():
+                p.drawString(55, y, line[:95])
+                y -= 13
+            y -= 6
+
+        if os_obj.complementary_services:
+            p.setFont("Helvetica-Bold", 10)
+            p.drawString(45, y, "Serviços Complementares:")
+            y -= 14
+            p.setFont("Helvetica", 9.5)
+            for line in str(os_obj.complementary_services).splitlines():
+                p.drawString(55, y, line[:95])
+                y -= 13
+            y -= 6
+
+        if os_obj.conclusions:
+            p.setFont("Helvetica-Bold", 10)
+            p.drawString(45, y, "Conclusões Técnicas:")
+            y -= 14
+            p.setFont("Helvetica", 9.5)
+            for line in str(os_obj.conclusions).splitlines():
+                p.drawString(55, y, line[:95])
+                y -= 13
+            y -= 10
+
+        # Bloco de assinatura do cliente no PDF
+        y = max(y, 140)
+        p.setFont("Helvetica-Bold", 10)
+        p.drawString(45, y, "Validação e Assinatura do Cliente:")
+        y -= 16
+        p.setFont("Helvetica", 9.5)
+        signer_name = (sig.client_name if sig and sig.client_name else os_obj.client.name)
+        p.drawString(45, y, f"Responsável: {signer_name}")
+        y -= 12
+
+        if sig and sig.client_signature:
+            try:
+                p.drawImage(
+                    sig.client_signature.path,
+                    45,
+                    y - 55,
+                    width=160,
+                    height=50,
+                    preserveAspectRatio=True,
+                    mask='auto'
+                )
+                y -= 68
+                p.setFont("Helvetica", 8.5)
+                p.drawString(45, y, f"Assinado em: {sig.signed_at.strftime('%d/%m/%Y %H:%M')}")
+            except Exception:
+                p.drawString(45, y - 15, "Assinatura registada.")
+        else:
+            p.drawString(45, y - 15, "Pendente de assinatura do cliente.")
+
+        p.showPage()
+        p.save()
+
+        buffer.seek(0)
+        response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+        response["Content-Disposition"] = f'inline; filename="OS_{os_obj.os_number}.pdf"'
+        return response
+
+
+class PublicServiceOrderSignView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, token):
+        os_obj = get_object_or_404(ServiceOrder, public_token=token)
+        client_name = (request.data.get("client_name") or "").strip()
+        client_sig_b64 = request.data.get("client_signature")
+
+        if not client_name:
+            return Response(
+                {"error": "O nome do responsável é obrigatório."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not client_sig_b64 or not isinstance(client_sig_b64, str) or ";base64," not in client_sig_b64:
+            return Response(
+                {"error": "Assinatura inválida ou em falta."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        sig_obj, _ = ServiceOrderSignature.objects.get_or_create(
+            service_order=os_obj,
+            defaults={"technician_name": "Guilherme C. Junior"}
+        )
+        sig_obj.client_name = client_name
+        if not sig_obj.technician_name:
+            sig_obj.technician_name = "Guilherme C. Junior"
+        sig_obj.save()
+
+        try:
+            imgstr = client_sig_b64.split(";base64,")[1]
+            sig_obj.client_signature.save(
+                f"client_sig_{os_obj.id}.png",
+                ContentFile(base64.b64decode(imgstr)),
+                save=True
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Erro ao guardar a assinatura: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        client_sig_url = (
+            request.build_absolute_uri(sig_obj.client_signature.url)
+            if sig_obj.client_signature else None
+        )
+
+        return Response({
+            "message": "Assinatura registada com sucesso.",
+            "os_number": os_obj.os_number,
+            "client_name": sig_obj.client_name,
+            "client_signature": client_sig_url,
+            "signed_at": sig_obj.signed_at,
+        }, status=status.HTTP_200_OK)

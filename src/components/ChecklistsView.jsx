@@ -634,21 +634,21 @@ export default function ChecklistsView() {
   return (
     <div className="mt-6 space-y-6">
       {/* Cabeçalho */}
-      <div className="flex justify-between items-end mb-6">
+      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-end gap-4 mb-6">
         <div>
           <p className="text-[10px] font-mono text-gray-400 uppercase tracking-wider mb-1">
             CONFIGURAÇÕES TÉCNICAS
           </p>
-          <h2 className="text-3xl font-bold text-slate-800 flex items-center gap-2">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 flex items-center gap-2">
             <ClipboardCheck className="w-7 h-7 text-indigo-600" />
             Modelos de Checklist
           </h2>
         </div>
         <button
           onClick={() => setIsTemplateModalOpen(true)}
-          className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-lg flex items-center gap-1.5 transition"
+          className="w-full sm:w-auto justify-center bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-3 sm:py-2.5 rounded-lg flex items-center gap-1.5 transition"
         >
-          <Plus size={14} /> + Novo Modelo
+          <Plus size={14} /> Novo Modelo
         </button>
       </div>
 
@@ -680,52 +680,52 @@ export default function ChecklistsView() {
               return (
                 <div key={tmpl.id} className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
                   <div
-                    className="p-4 bg-gray-50/50 flex items-center justify-between cursor-pointer hover:bg-gray-100/50 transition border-b border-gray-100"
+                    className="p-3 sm:p-4 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 cursor-pointer hover:bg-gray-100/50 transition border-b border-gray-100"
                     onClick={() => toggleExpand(tmpl.id)}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       {isExpanded ? (
                         <ChevronDown className="w-5 h-5 text-gray-400" />
                       ) : (
                         <ChevronRight className="w-5 h-5 text-gray-400" />
                       )}
                       <div>
-                        <h3 className="font-bold text-slate-800 text-base">{tmpl.name}</h3>
+                        <h3 className="font-bold text-slate-800 text-sm sm:text-base break-words">{tmpl.name}</h3>
                         <span className="inline-block text-[10px] font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 mt-1">
                           {tmpl.equipment_type_display || tmpl.equipment_type}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center gap-2">
                       {/* Botão Exportar PDF */}
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleExportPDF(tmpl);
-                        }}
-                        className="flex items-center gap-1.5 text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-1.5 rounded-lg transition"
-                        title="Exportar PDF do Checklist"
-                      >
-                        <FileText className="w-4 h-4 text-red-600" />
-                        Exportar PDF
-                      </button>
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleExportPDF(tmpl);
+                          }}
+                          className="flex items-center justify-center gap-1.5 w-full text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-3 sm:py-1.5 rounded-lg transition text-center"
+                          title="Exportar PDF do Checklist"
+                        >
+                          <FileText className="w-4 h-4 text-red-600 shrink-0" />
+                          Exportar PDF
+                        </button>
 
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           handleExportWord(tmpl);
                         }}
-                        className="flex items-center gap-1.5 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg transition"
+                        className="flex items-center justify-center gap-1.5 w-full text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-3 sm:py-1.5 rounded-lg transition text-center"
                         title="Exportar Word do Checklist"
                       >
-                        <FileText className="w-4 h-4 text-blue-600" />
+                        <FileText className="w-4 h-4 text-blue-600 shrink-0" />
                         Exportar Word
                       </button>
 
                       <button
                           onClick={(e) => handleOpenEdit(tmpl, e)}
-                          className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                          className="flex items-center justify-center gap-1.5 p-2.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition border border-gray-200 sm:border-0"
                           title="Editar Modelo"
                         >
                           <Edit2 size={16} />
@@ -734,7 +734,7 @@ export default function ChecklistsView() {
                         {/* Botão Apagar */}
                         <button
                           onClick={(e) => handleDeleteTemplate(tmpl, e)}
-                          className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                          className="flex items-center justify-center gap-1.5 p-2.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition border border-gray-200 sm:border-0"
                           title="Apagar Modelo"
                         >
                           <Trash2 size={16} />
@@ -754,14 +754,14 @@ export default function ChecklistsView() {
                   </div>
 
                   {isExpanded && (
-                    <div className="p-6 space-y-6">
+                    <div className="p-3 sm:p-6 space-y-4 sm:space-y-6">
                       {tmpl.categories?.length === 0 ? (
                         <p className="text-gray-400 text-xs font-mono text-center py-4">
                           Nenhuma categoria ou pergunta cadastrada neste modelo.
                         </p>
                       ) : (
                         tmpl.categories?.map((cat) => (
-                          <div key={cat.id} className="border border-gray-100 rounded-lg p-4 bg-gray-50/30 space-y-3">
+                          <div key={cat.id} className="border border-gray-100 rounded-lg p-3 sm:p-4 bg-gray-50/30 space-y-3">
                             <div className="flex items-center justify-between border-b border-gray-100 pb-2">
                               <h4 className="font-bold text-slate-700 text-xs tracking-wider uppercase font-mono">
                                 {cat.title}
@@ -773,12 +773,12 @@ export default function ChecklistsView() {
 
                             <div className="divide-y divide-gray-100 bg-white rounded-lg border border-gray-100">
                               {cat.items?.map((item, idx) => (
-                                <div key={item.id} className="p-3 flex items-center justify-between text-xs hover:bg-gray-50/50">
-                                  <div className="flex items-center gap-3">
+                                <div key={item.id} className="p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs hover:bg-gray-50/50">
+                                  <div className="flex items-start gap-2 sm:gap-3 min-w-0">
                                     <span className="text-gray-400 font-mono text-[10px] w-4">{idx + 1}.</span>
-                                    <span className="text-slate-800 font-medium">{item.label}</span>
+                                    <span className="text-slate-800 font-medium break-words">{item.label}</span>
                                   </div>
-                                  <div className="flex items-center gap-2 font-mono text-[10px]">
+                                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] sm:justify-end">
                                     <span className={`px-2 py-0.5 rounded font-bold ${
                                       item.status === "SIM" ? "bg-green-100 text-green-700" :
                                       item.status === "NÃO" ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600"

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useContext } from "react";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
-import MetricsCards from "./components/MetricsCards";
 import ClientsView from "./components/ClientsView";
 import ReportsView from "./components/ReportsView";
 import TeamView from "./components/TeamView";
@@ -10,6 +9,7 @@ import FinancialView from "./components/FinancialView";
 import EquipmentsView from "./components/EquipmentsView";
 import ChecklistsView from "./components/ChecklistsView";
 import ServiceOrdersView from "./components/ServiceOrdersView";
+import PublicSignOrderPage from "./components/PublicSignOrderPage";
 import AdminDashboard from "./components/AdminDashboard";
 import Login from "./components/Login.jsx";
 import { AuthContext } from "./authContext/AuthContext.jsx";
@@ -30,6 +30,11 @@ export default function App() {
     sessionStorage.setItem("@vetortecnica:currentTab", tab);
   };
 
+  const matchPublicSign = window.location.pathname.match(/^\/assinar\/([^/]+)\/?$/);
+  if (matchPublicSign) {
+    return <PublicSignOrderPage token={matchPublicSign[1]} />;
+  }
+
   if (!user) {
     return <Login />;
   }
@@ -40,12 +45,11 @@ export default function App() {
       <Sidebar currentTab={currentTab} setCurrentTab={handleSetTab} />
 
       {/* Conteúdo Principal */}
-      <main className="flex-1 h-screen p-6 md:p-8 overflow-y-auto">
+      <main className="flex-1 h-screen p-4 pt-20 md:p-8 overflow-y-auto">
         {/* Renderiza o Header e Cards APENAS fora da aba de Administração */}
         {currentTab !== "admin" && (
           <>
             <Header />
-            <MetricsCards />
           </>
         )}
 

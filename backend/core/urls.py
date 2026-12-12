@@ -8,7 +8,7 @@ from api.views import (
     UserViewSet, ClientViewSet, ServiceOrderViewSet, FinancialRecordViewSet,
     InspectionTemplateViewSet, InspectionCategoryViewSet, InspectionItemViewSet,
     InspectionPhotoViewSet, TeamMemberViewSet, PlatformCompanyViewSet,
-    RegisterView, CustomTokenObtainPairView, EquipmentViewSet
+    RegisterView, CustomTokenObtainPairView, EquipmentViewSet, PublicServiceOrderDetailView, PublicServiceOrderPDFView, PublicServiceOrderSignView
 )
 
 router = DefaultRouter()
@@ -30,6 +30,9 @@ urlpatterns = [
     path('api/auth/register/', RegisterView.as_view(), name='auth_register'),
     path('api/auth/login/', CustomTokenObtainPairView.as_view(), name='auth_login'),
     path('api/auth/refresh/', TokenRefreshView.as_view(), name='auth_refresh'),
+    path('api/public/os/<uuid:token>/', PublicServiceOrderDetailView.as_view(), name='public-os-detail'),
+    path('api/public/os/<uuid:token>/pdf/', PublicServiceOrderPDFView.as_view(), name='public-os-pdf'),
+    path('api/public/os/<uuid:token>/sign/', PublicServiceOrderSignView.as_view(), name='public-os-sign'),
 ]
 
 if settings.DEBUG:

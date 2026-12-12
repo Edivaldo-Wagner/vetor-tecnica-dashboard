@@ -96,6 +96,8 @@ class ServiceOrder(models.Model):
     zapsign_doc_token = models.CharField(max_length=100, blank=True, null=True, verbose_name="Token do Documento ZapSign")
     client_sign_url = models.URLField(max_length=500, blank=True, null=True, verbose_name="Link de Assinatura do Cliente")
     is_zapsign_signed = models.BooleanField(default=False, verbose_name="Assinado via ZapSign")
+
+    public_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='aberta')
     created_at = models.DateTimeField(auto_now_add=True)
