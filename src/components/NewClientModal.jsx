@@ -1,5 +1,6 @@
 // NewClientModal.jsx
 import React, { useState, useEffect } from "react";
+import { useNotifications } from "../contexts/NotificationContext";
 import { X, UploadCloud, Trash2, Image as ImageIcon } from "lucide-react";
 
 const initialFormState = {
@@ -28,6 +29,7 @@ export default function NewClientModal({ isOpen, onClose, onSubmit, clientToEdit
   const [clientLogo, setClientLogo] = useState(null);
   const [clientLogoPreview, setClientLogoPreview] = useState(null);
   const [saving, setSaving] = useState(false);
+  const { showError } = useNotifications();
 
   useEffect(() => {
     if (clientToEdit) {
@@ -108,7 +110,7 @@ export default function NewClientModal({ isOpen, onClose, onSubmit, clientToEdit
       window.location.reload();
     } catch (error) {
       console.error("Erro ao guardar cliente:", error);
-      alert("Ocorreu um erro ao guardar o cliente.");
+      showError("Ocorreu um erro ao guardar o cliente.");
     } finally {
       setSaving(false);
     }
@@ -120,7 +122,7 @@ export default function NewClientModal({ isOpen, onClose, onSubmit, clientToEdit
         if (e.target === e.currentTarget) onClose();
       }}
      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-gray-100 overflow-hidden">
+      <div className="bg-[#DCE5EF] rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-gray-100 overflow-hidden">
         {/* Modal Header */}
         <div className="flex justify-between items-start border-b pb-4 px-6 pt-6">
           <div>

@@ -122,9 +122,9 @@ export default function ExecuteServiceOrderModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-[#DCE5EF] rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between px-6 py-4 border-b bg-gray-50 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D8E1EB] bg-[#E8EEF5] shrink-0">
           <div>
             <h2 className="text-lg font-bold text-gray-800">
               Execução O.S. #{serviceOrder.os_number} - {serviceOrder.client_name}
@@ -176,7 +176,7 @@ export default function ExecuteServiceOrderModal({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Assinatura do Cliente */}
-                <div className="space-y-2 border p-4 rounded-xl bg-slate-50/50">
+                <div className="space-y-2 border p-4 rounded-xl bg-[#E8EEF5]">
                   <div className="flex items-center justify-between">
                     <label className="block text-xs font-bold text-slate-700">
                       ASSINATURA DO RESPONSÁVEL / CLIENTE
@@ -218,7 +218,7 @@ export default function ExecuteServiceOrderModal({
                 </div>
 
                 {/* Assinatura Fixa do Técnico */}
-                <div className="space-y-2 border p-4 rounded-xl bg-slate-50/50"> 
+                <div className="space-y-2 border p-4 rounded-xl bg-[#E8EEF5]"> 
                   <label className="block text-xs font-bold text-slate-700">
                     ASSINATURA DO TÉCNICO RESPONSÁVEL
                   </label>

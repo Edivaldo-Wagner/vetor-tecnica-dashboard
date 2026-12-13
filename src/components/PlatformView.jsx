@@ -34,7 +34,7 @@ export default function PlatformView() {
       </div>
 
       {/* Cards de Métricas */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+      <div className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] shadow-sm p-6 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 divide-y sm:divide-y-0 sm:divide-x divide-[#D8E1EB]">
         <div>
           <p className="text-[10px] font-mono text-gray-400 uppercase tracking-wider mb-2">
             EMPRESAS ATIVAS
@@ -68,7 +68,7 @@ export default function PlatformView() {
       </div>
 
       {/* Tabela de Empresas */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden p-6">
+      <div className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] shadow-sm overflow-hidden p-6">
         {loading && (
           <p className="text-xs text-gray-500 py-4 font-mono">
             A carregar empresas da base de dados...
@@ -84,7 +84,7 @@ export default function PlatformView() {
         {!loading && !error && (
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-100 text-[10px] font-mono text-gray-400 uppercase tracking-wider">
+              <tr className="border-b border-[#D8E1EB] text-[10px] font-mono text-gray-400 uppercase tracking-wider">
                 <th className="pb-4 font-semibold w-1/3">EMPRESA</th>
                 <th className="pb-4 font-semibold w-1/3">PLANO</th>
                 <th className="pb-4 font-semibold w-1/6">USUÁRIOS</th>
@@ -108,7 +108,7 @@ export default function PlatformView() {
                   return (
                     <tr
                       key={company.id}
-                      className="hover:bg-gray-50/50 transition"
+                      className="hover:bg-[#E8EEF5] transition"
                     >
                       {/* Nome da Empresa */}
                       <td className="py-4 font-bold text-slate-800">

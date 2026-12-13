@@ -24,7 +24,7 @@ export default function FinancialView() {
       </div>
 
       {/* Tabela de Lançamentos */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden p-6">
+      <div className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] shadow-sm overflow-hidden p-6">
         {loading && (
           <p className="text-xs text-gray-500 py-4 font-mono">
             A carregar registos financeiros da base de dados...
@@ -40,7 +40,7 @@ export default function FinancialView() {
         {!loading && !error && (
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-100 text-[10px] font-mono text-gray-400 uppercase tracking-wider">
+              <tr className="border-b border-[#D8E1EB] text-[10px] font-mono text-gray-400 uppercase tracking-wider">
                 <th className="pb-4 font-semibold">CLIENTE</th>
                 <th className="pb-4 font-semibold">VALOR</th>
                 <th className="pb-4 font-semibold">VENCIMENTO</th>
@@ -59,7 +59,7 @@ export default function FinancialView() {
                 </tr>
               ) : (
                 records.map((item) => (
-                  <tr key={item.id} className="hover:bg-gray-50/50 transition">
+                  <tr key={item.id} className="hover:bg-[#E8EEF5] transition">
                     <td className="py-4 font-bold text-slate-800">
                       {item.client_name}
                     </td>

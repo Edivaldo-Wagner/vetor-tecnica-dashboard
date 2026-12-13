@@ -1,4 +1,3 @@
-import assignMain from "../assets/assign-main.png";
 import markWater from "../assets/water-mark.png";
 import companyLogo from "../assets/logo.jpg";
 
@@ -127,6 +126,16 @@ export function buildServiceOrderReportHtml(os, templates = [], { autoPrint = fa
   };
 
   const clientSig = os.signature_details?.client_signature || os.signature?.client_signature || null;
+  const technicianSig =
+    os.signature_details?.technician_signature ||
+    os.signature?.technician_signature ||
+    null;
+
+  const technicianSignerName =
+    os.signature_details?.technician_name ||
+    os.signature?.technician_name ||
+    techNames;
+
   const clientSignerName =
     os.signature_details?.client_name ||
     os.signature?.client_name ||
@@ -396,7 +405,7 @@ export function buildServiceOrderReportHtml(os, templates = [], { autoPrint = fa
             <td class="bg-gray">DATA/HORA</td>
             <td>Início: ${formatDate(os.execution_start)} - ${formatDate(os.execution_end)}</td>
             <td class="bg-gray">CHECK-IN / OUT</td>
-            <td>In: ${formatDate(os.execution_start)} | Out: ${formatDate(os.execution_end)}</td>
+            <td>In: ${formatDate(os.check_in)} | Out: ${formatDate(os.check_out)}</td>
           </tr>
           <tr>
             <td class="bg-gray">TÉCNICO</td>
@@ -440,10 +449,14 @@ export function buildServiceOrderReportHtml(os, templates = [], { autoPrint = fa
               <tr>
                 <td class="signature-cell">
                   <div class="signature-img-box">
-                    <img src="${assignMain}" class="signature-img" alt="Assinatura Técnico" onerror="this.style.display='none'" />
+                    ${
+                      technicianSig
+                        ? `<img src="${technicianSig}" class="signature-img" alt="Assinatura Técnico" />`
+                        : `<span style="font-size:10px;color:#dc2626;">Sem assinatura registada</span>`
+                    }
                   </div>
                   <div class="signature-line">
-                    Guilherme C. Junior<br/>
+                    ${technicianSignerName}<br/>
                     <span style="font-weight: normal; font-size: 8px;">Técnico Responsável</span>
                   </div>
                 </td>

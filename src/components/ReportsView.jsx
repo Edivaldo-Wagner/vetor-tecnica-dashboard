@@ -33,10 +33,10 @@ export default function ReportsView() {
       </div>
 
       {/* Tabela de Laudos */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden p-6">
+      <div className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] shadow-sm overflow-hidden p-6">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 text-[10px] font-mono text-gray-400 uppercase tracking-wider">
+            <tr className="border-b border-[#D8E1EB] text-[10px] font-mono text-gray-400 uppercase tracking-wider">
               <th className="pb-4 font-semibold">DOCUMENTO</th>
               <th className="pb-4 font-semibold">ORDEM</th>
               <th className="pb-4 font-semibold">EMISSÃO</th>
@@ -45,7 +45,7 @@ export default function ReportsView() {
           </thead>
           <tbody className="divide-y divide-gray-50 text-xs">
             {reportsList.map((item, index) => (
-              <tr key={index} className="hover:bg-gray-50/50 transition">
+              <tr key={index} className="hover:bg-[#E8EEF5] transition">
                 <td className="py-4 font-bold text-slate-800">
                   {item.document}
                 </td>

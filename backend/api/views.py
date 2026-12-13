@@ -1,3 +1,4 @@
+from .serializers import ServiceOrderListSerializer
 import io
 import base64
 import requests
@@ -21,7 +22,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from .models import (
-    Client, ServiceOrder, FinancialRecord, InspectionTemplate, InspectionCategory, 
+    Client, ClientPortalAccess, ServiceOrder, FinancialRecord, InspectionTemplate, InspectionCategory, 
     InspectionItem, InspectionPhoto, TeamMember, PlatformCompany, Equipment,
     ServiceOrderEquipment, InspectionResponse, ServiceOrderSignature
 )
@@ -29,7 +30,8 @@ from .serializers import (
     ClientSerializer, ServiceOrderSerializer, FinancialRecordSerializer,
     InspectionTemplateSerializer, InspectionCategorySerializer, InspectionItemSerializer, 
     InspectionPhotoSerializer, TeamMemberSerializer, PlatformCompanySerializer, 
-    RegisterSerializer, UserSerializer, EquipmentSerializer
+    RegisterSerializer, UserSerializer, EquipmentSerializer,
+    PublicPortalServiceOrderSerializer
 )
 
 User = get_user_model()
@@ -90,13 +92,65 @@ class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all().order_by('-created_at')
     serializer_class = ClientSerializer
 
+    @action(
+        detail=True,
+        methods=['post'],
+        url_path='portal-relatorios',
+        permission_classes=[IsAdminUserCustom]
+    )
+    def portal_relatorios(self, request, pk=None):
+        client = self.get_object()
+
+        has_completed_orders = ServiceOrder.objects.filter(
+            client=client,
+            status='concluida'
+        ).exists()
+
+        if not has_completed_orders:
+            return Response(
+                {
+                    'detail': 'Este cliente ainda não possui relatórios de serviços concluídos.'
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        portal, created = ClientPortalAccess.objects.get_or_create(
+            client=client
+        )
+
+        return Response(
+            {
+                'token': str(portal.token),
+                'created': created
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        )
+
 class ServiceOrderViewSet(viewsets.ModelViewSet):
-    queryset = ServiceOrder.objects.all().prefetch_related(
-        'order_equipments__equipment',
-        'order_equipments__template__categories__items',
-        'order_equipments__responses'
-    ).order_by('-created_at')
+    queryset = ServiceOrder.objects.all()
     serializer_class = ServiceOrderSerializer
+
+    def get_queryset(self):
+        queryset = ServiceOrder.objects.select_related('client')
+
+        # Listagem: apenas dados necessários à tabela e aos cartões.
+        if self.action == 'list':
+            return queryset.order_by('-created_at')
+
+        # Detalhes: carregar os dados completos apenas quando necessários.
+        return queryset.select_related(
+            'signature'
+        ).prefetch_related(
+            'technicians',
+            'order_equipments__equipment',
+            'order_equipments__template__categories__items',
+            'order_equipments__responses',
+        ).order_by('-created_at')
+
+    def get_serializer_class(self):
+        if self.action == 'list':
+            return ServiceOrderListSerializer
+        return ServiceOrderSerializer
 
     @action(detail=True, methods=['post'], url_path='execute')
     def execute(self, request, pk=None):
@@ -404,6 +458,53 @@ class EquipmentViewSet(viewsets.ModelViewSet):
         if client_id:
             queryset = queryset.filter(client_id=client_id)
         return queryset
+
+
+
+class PublicClientReportsPortalView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, token):
+        portal = get_object_or_404(
+            ClientPortalAccess.objects.select_related('client'),
+            token=token
+        )
+
+        orders = (
+            ServiceOrder.objects
+            .filter(
+                client_id=portal.client_id,
+                status='concluida'
+            )
+            .select_related('client', 'signature')
+            .prefetch_related(
+                'technicians',
+                'order_equipments__equipment',
+                'order_equipments__template__categories__items',
+                'order_equipments__template__photos',
+                'order_equipments__responses',
+            )
+            .order_by('-execution_start', '-created_at')
+        )
+
+        serializer = PublicPortalServiceOrderSerializer(
+            orders,
+            many=True,
+            context={'request': request}
+        )
+
+        client_logo = None
+        if portal.client.logo:
+            client_logo = request.build_absolute_uri(portal.client.logo.url)
+
+        return Response({
+            'client': {
+                'name': portal.client.name,
+                'logo': client_logo,
+            },
+            'reports': serializer.data,
+        }, status=status.HTTP_200_OK)
+
 
 class PublicServiceOrderDetailView(APIView):
     permission_classes = [AllowAny]

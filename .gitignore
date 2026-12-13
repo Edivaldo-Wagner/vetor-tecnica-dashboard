@@ -27,3 +27,9 @@ dist-ssr
 *.sw?
 __pycache__/ 
 *.pyc 
+# Backups locais
+*.bak
+*.bak_*
+# Ficheiros enviados pelos utilizadores
+backend/media/
+media/

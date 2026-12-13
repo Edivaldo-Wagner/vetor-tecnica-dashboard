@@ -90,15 +90,15 @@ export default function AdminDashboard() {
   });
 
   return (
-    <div className="p-6 space-y-6 bg-[#0b0e14] min-h-screen text-slate-200">
+    <div className="p-6 space-y-6 bg-[#EAF0F6] min-h-screen text-slate-700">
       {/* Cabeçalho */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
+          <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
             <Shield className="text-amber-500" size={24} />
             Gestão de Utilizadores & Permissões
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Painel administrativo de controlo de acessos e monitorização
           </p>
         </div>
@@ -107,10 +107,10 @@ export default function AdminDashboard() {
       {/* Cards de Métricas */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Total de Utilizadores */}
-        <div className="bg-[#151c24] border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div className="bg-[#DCE5EF] border border-[#D8E1EB] rounded-xl p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-slate-400">Total Registados</p>
-            <h3 className="text-2xl font-bold text-white mt-1">{totalUsers}</h3>
+            <p className="text-xs text-slate-500">Total Registados</p>
+            <h3 className="text-2xl font-bold text-slate-800 mt-1">{totalUsers}</h3>
           </div>
           <div className="p-3 bg-amber-500/10 text-amber-500 rounded-lg">
             <Users size={22} />
@@ -118,33 +118,33 @@ export default function AdminDashboard() {
         </div>
 
         {/* Utilizadores Ativos */}
-        <div className="bg-[#151c24] border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div className="bg-[#DCE5EF] border border-[#D8E1EB] rounded-xl p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-slate-400">Ativos no Sistema</p>
-            <h3 className="text-2xl font-bold text-emerald-400 mt-1">{activeUsers}</h3>
+            <p className="text-xs text-slate-500">Ativos no Sistema</p>
+            <h3 className="text-2xl font-bold text-emerald-700 mt-1">{activeUsers}</h3>
           </div>
-          <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-lg">
+          <div className="p-3 bg-emerald-500/10 text-emerald-700 rounded-lg">
             <UserCheck size={22} />
           </div>
         </div>
 
         {/* Utilizadores Inativos */}
-        <div className="bg-[#151c24] border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+        <div className="bg-[#DCE5EF] border border-[#D8E1EB] rounded-xl p-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-slate-400">Inativos / Bloqueados</p>
-            <h3 className="text-2xl font-bold text-red-400 mt-1">{inactiveUsers}</h3>
+            <p className="text-xs text-slate-500">Inativos / Bloqueados</p>
+            <h3 className="text-2xl font-bold text-red-700 mt-1">{inactiveUsers}</h3>
           </div>
-          <div className="p-3 bg-red-500/10 text-red-400 rounded-lg">
+          <div className="p-3 bg-red-500/10 text-red-700 rounded-lg">
             <UserX size={22} />
           </div>
         </div>
       </div>
 
       {/* Tabela de Utilizadores com Barra de Pesquisa */}
-      <div className="bg-[#151c24] border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+      <div className="bg-[#DCE5EF] border border-[#D8E1EB] rounded-xl overflow-hidden shadow-xl">
         {/* Topo da Tabela: Pesquisa e Filtros */}
-        <div className="p-4 border-b border-slate-800 flex flex-col md:flex-row gap-3 justify-between items-center">
-          <h2 className="text-sm font-semibold text-white">
+        <div className="p-4 border-b border-[#D8E1EB] flex flex-col md:flex-row gap-3 justify-between items-center">
+          <h2 className="text-sm font-semibold text-slate-800">
             Lista de Utilizadores ({filteredUsers.length})
           </h2>
 
@@ -157,33 +157,33 @@ export default function AdminDashboard() {
                 placeholder="Pesquisar por nome ou e-mail..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-[#1e2732] border border-slate-700 text-xs text-slate-200 rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:border-amber-500"
+                className="w-full bg-[#E8EEF5] border border-[#D8E1EB] text-xs text-slate-700 rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:border-amber-500"
               />
             </div>
 
             {/* Filtro por Papel */}
-            <div className="flex items-center gap-1 bg-[#1e2732] border border-slate-700 rounded-lg px-2 py-1">
-              <Filter size={14} className="text-slate-400" />
+            <div className="flex items-center gap-1 bg-[#E8EEF5] border border-[#D8E1EB] rounded-lg px-2 py-1">
+              <Filter size={14} className="text-slate-500" />
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs text-slate-700 focus:outline-none cursor-pointer"
               >
-                <option value="ALL" className="bg-[#1e2732]">Todos os Papéis</option>
-                <option value="ADMIN" className="bg-[#1e2732]">Administrador</option>
-                <option value="TECNICO" className="bg-[#1e2732]">Técnico</option>
-                <option value="CLIENTE" className="bg-[#1e2732]">Cliente</option>
+                <option value="ALL" className="bg-[#E8EEF5]">Todos os Papéis</option>
+                <option value="ADMIN" className="bg-[#E8EEF5]">Administrador</option>
+                <option value="TECNICO" className="bg-[#E8EEF5]">Técnico</option>
+                <option value="CLIENTE" className="bg-[#E8EEF5]">Cliente</option>
               </select>
             </div>
           </div>
         </div>
 
         {loading ? (
-          <p className="p-4 text-xs text-slate-400">A carregar utilizadores...</p>
+          <p className="p-4 text-xs text-slate-500">A carregar utilizadores...</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#1e2732] text-slate-400 uppercase text-[10px]">
+              <thead className="bg-[#E8EEF5] text-slate-500 uppercase text-[10px]">
                 <tr>
                   <th className="p-3">Utilizador</th>
                   <th className="p-3">E-mail</th>
@@ -195,8 +195,8 @@ export default function AdminDashboard() {
               <tbody className="divide-y divide-slate-800">
                 {filteredUsers.length > 0 ? (
                   filteredUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-[#1e2732]/50 transition">
-                      <td className="p-3 font-semibold text-white">
+                    <tr key={u.id} className="hover:bg-[#E8EEF5]/50 transition">
+                      <td className="p-3 font-semibold text-slate-800">
                         {u.username}
                         {u.is_superuser && (
                           <span className="ml-2 text-[10px] bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded">
@@ -204,12 +204,12 @@ export default function AdminDashboard() {
                           </span>
                         )}
                       </td>
-                      <td className="p-3 text-slate-400">{u.email || '—'}</td>
+                      <td className="p-3 text-slate-500">{u.email || '—'}</td>
                       <td className="p-3">
                         <select
                           value={u.role}
                           onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                          className="bg-[#1e2732] border border-slate-700 text-slate-200 rounded px-2 py-1 focus:outline-none focus:border-amber-500 cursor-pointer"
+                          className="bg-[#E8EEF5] border border-[#D8E1EB] text-slate-700 rounded px-2 py-1 focus:outline-none focus:border-amber-500 cursor-pointer"
                         >
                           <option value="ADMIN">Administrador</option>
                           <option value="TECNICO">Técnico</option>
@@ -220,8 +220,8 @@ export default function AdminDashboard() {
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             u.is_active
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                              : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                              ? 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/20'
+                              : 'bg-red-500/10 text-red-700 border border-red-500/20'
                           }`}
                         >
                           {u.is_active ? 'Ativo' : 'Inativo'}
@@ -232,8 +232,8 @@ export default function AdminDashboard() {
                           onClick={() => toggleUserActive(u.id, u.is_active)}
                           className={`px-2.5 py-1 rounded text-[10px] font-medium transition ${
                             u.is_active
-                              ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                              : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+                              ? 'bg-red-500/10 text-red-700 hover:bg-red-500/20'
+                              : 'bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20'
                           }`}
                         >
                           {u.is_active ? 'Desativar' : 'Ativar'}

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNotifications } from "../contexts/NotificationContext";
 import { X } from "lucide-react";
 
 export default function InviteUserModal({ isOpen, onClose, onSave }) {
@@ -6,6 +7,7 @@ export default function InviteUserModal({ isOpen, onClose, onSave }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("Técnico de campo");
   const [saving, setSaving] = useState(false);
+  const { showError } = useNotifications();
 
   if (!isOpen) return null;
 
@@ -27,13 +29,13 @@ export default function InviteUserModal({ isOpen, onClose, onSave }) {
       setRole("Técnico de campo");
       onClose();
     } else {
-      alert(result.error || "Ocorreu um erro ao guardar.");
+      showError(result.error || "Ocorreu um erro ao guardar.");
     }
   };
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5 animate-in fade-in duration-200">
+      <div className="bg-[#DCE5EF] rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5 animate-in fade-in duration-200">
         {/* Subcabeçalho e Fechar */}
         <div className="flex justify-between items-start">
           <div>

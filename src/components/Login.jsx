@@ -61,15 +61,15 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0e14] flex items-center justify-center p-4">
-      <div className="bg-[#151c24] border border-slate-800 p-8 rounded-xl w-full max-w-md shadow-2xl">
+    <div className="min-h-screen bg-[#EAF0F6] flex items-center justify-center p-4">
+      <div className="bg-[#DCE5EF] border border-[#D8E1EB] p-8 rounded-xl w-full max-w-md shadow-2xl">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 bg-amber-500 rounded-lg flex items-center justify-center font-bold text-slate-950 text-lg">
             VT
           </div>
           <div>
-            <h1 className="font-bold text-white text-lg">VetorTécnica</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="font-bold text-slate-800 text-lg">VetorTécnica</h1>
+            <p className="text-xs text-slate-500">
               {isRegister ? 'Crie a sua conta de acesso' : 'Entre com a sua conta'}
             </p>
           </div>
@@ -83,7 +83,7 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Usuário
             </label>
             <input
@@ -95,14 +95,14 @@ export default function Login() {
                 const formatted = e.target.value.toLowerCase().replace(/\s/g, '');
                 setUsername(formatted);
               }}
-              className="w-full bg-[#1e2732] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+              className="w-full bg-[#E8EEF5] border border-[#D8E1EB] rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-[#245B83]"
             />
           </div>
 
           {/* Campo de Nome visível apenas no Cadastro */}
           {isRegister && (
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-slate-700 mb-1">
                 Nome
               </label>
               <input
@@ -110,7 +110,7 @@ export default function Login() {
                 required
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
-                className="w-full bg-[#1e2732] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-[#E8EEF5] border border-[#D8E1EB] rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-[#245B83]"
               />
             </div>
           )}
@@ -118,7 +118,7 @@ export default function Login() {
           {/* Campo extra de Email visível apenas no Cadastro */}
           {isRegister && (
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-slate-700 mb-1">
                 E-mail
               </label>
               <input
@@ -126,13 +126,13 @@ export default function Login() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#1e2732] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-[#E8EEF5] border border-[#D8E1EB] rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-[#245B83]"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Palavra-passe
             </label>
             <div className="relative">
@@ -141,12 +141,12 @@ export default function Login() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-[#1e2732] border border-slate-700 rounded-lg pl-3 pr-10 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-[#E8EEF5] border border-[#D8E1EB] rounded-lg pl-3 pr-10 py-2 text-sm text-slate-800 focus:outline-none focus:border-[#245B83]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-200 focus:outline-none"
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-200 focus:outline-none"
                 tabIndex={-1}
               >
                 {showPassword ? (
@@ -179,7 +179,7 @@ export default function Login() {
         </form>
 
         {/* Botão de alternância */}
-        <div className="mt-6 text-center text-xs text-slate-400">
+        <div className="mt-6 text-center text-xs text-slate-500">
           {isRegister ? (
             <p>
               Já tem uma conta?{' '}

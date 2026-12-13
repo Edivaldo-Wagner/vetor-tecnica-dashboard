@@ -22,6 +22,8 @@ export const updateMyProfile = (data) => api.patch("users/me/", data);
 
 // Clientes
 export const getClients = () => api.get("clients/");
+export const createClientReportsPortal = (clientId) =>
+  api.post(`clients/${clientId}/portal-relatorios/`);
 export const createClient = (data) => api.post("clients/", data, {
   headers: { "Content-Type": "multipart/form-data" }
 });

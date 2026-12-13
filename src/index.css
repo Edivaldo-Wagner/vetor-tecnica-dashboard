@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+
+/* Identidade visual VetorTécnica */
+:root {
+  --vt-bg: #EAF0F6;
+  --vt-card: #F3F6FA;
+  --vt-panel: #E8EEF5;
+  --vt-border: #D8E1EB;
+  --vt-primary: #245B83;
+  --vt-sidebar: #183B56;
+  --vt-gold: #D99A22;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--vt-bg);
+}
+
+/* Cor de seleção e foco */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-color: var(--vt-primary);
+}

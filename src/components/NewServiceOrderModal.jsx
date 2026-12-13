@@ -15,7 +15,8 @@ export default function NewServiceOrderModal({
   templates = [],
   technicians = [],
   preselectedClientId = null,
-  orderToEdit = null
+  orderToEdit = null,
+  initialData = null
 }) {
   const [osNumber, setOsNumber] = useState("");
   const [selectedClient, setSelectedClient] = useState("");
@@ -56,24 +57,40 @@ export default function NewServiceOrderModal({
           setSelectedEquipments([]);
         }
       } else {
+        // Nova O.S.: reutiliza os dados da última ordem criada,
+        // mas gera sempre um número novo.
         setOsNumber(Math.floor(1000 + Math.random() * 9000).toString());
-        setSelectedTechs([]);
-        setSelectedEquipments([]);
-        setScope("");
-        setInstructions("");
-        setExecutionAddress("");
-        setExecutionStart("");
-        setExecutionEnd("");
 
-        if (preselectedClientId) {
-          setSelectedClient(preselectedClientId.toString());
-          const clientObj = clients.find((c) => c.id === parseInt(preselectedClientId));
-          if (clientObj) {
-            setExecutionAddress(clientObj.address || clientObj.location || "");
-          }
-        } else {
-          setSelectedClient("");
-        }
+        const source = initialData || {};
+        const clientId = preselectedClientId
+          ? preselectedClientId.toString()
+          : source.client
+            ? String(typeof source.client === "object" ? source.client.id : source.client)
+            : "";
+
+        setSelectedClient(clientId);
+        setScope(source.scope || "");
+        setInstructions(source.instructions || "");
+        setExecutionStart(source.execution_start ? String(source.execution_start).slice(0, 16) : "");
+        setExecutionEnd(source.execution_end ? String(source.execution_end).slice(0, 16) : "");
+        setSelectedTechs(source.technicians || []);
+
+        const previousEquipments = source.order_equipments_input ||
+          (source.order_equipments || []).map((eq) => ({
+            equipment: eq.equipment,
+            template: eq.template || ""
+          }));
+
+        setSelectedEquipments(previousEquipments.map((eq) => ({
+          equipment: eq.equipment || "",
+          template: eq.template || ""
+        })));
+
+        const clientObj = clients.find((c) => c.id === parseInt(clientId));
+        setExecutionAddress(
+          source.execution_address ||
+          (clientObj ? clientObj.address || clientObj.location || "" : "")
+        );
       }
     }
   }, [isOpen, preselectedClientId, clients, orderToEdit]);
@@ -137,10 +154,10 @@ export default function NewServiceOrderModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl my-8 flex flex-col max-h-[90vh] overflow-hidden">
+      <div className="bg-[#DCE5EF] rounded-xl shadow-xl w-full max-w-2xl my-8 flex flex-col max-h-[90vh] overflow-hidden">
         
         {/* Cabeçalho Elegante com Logo Estático da Empresa */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-[#E8EEF5]">
           <div className="flex items-center gap-3">
             {/* Imagem do Logotipo Estático */}
             <img 
@@ -233,7 +250,7 @@ export default function NewServiceOrderModal({
             <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
               <Users className="w-4 h-4 text-gray-500" /> Técnicos Responsáveis
             </label>
-            <div className="p-3 border border-gray-300 rounded-lg bg-gray-50/50 max-h-36 overflow-y-auto space-y-2">
+            <div className="p-3 border border-gray-300 rounded-lg bg-[#E8EEF5] max-h-36 overflow-y-auto space-y-2">
               {technicians.length === 0 ? (
                 <p className="text-xs text-gray-400">Nenhum técnico cadastrado.</p>
               ) : (

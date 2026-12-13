@@ -65,6 +65,25 @@ class Client(models.Model):
         return self.name
 
 
+class ClientPortalAccess(models.Model):
+    """Link permanente de consulta dos relatórios concluídos de um cliente."""
+
+    client = models.OneToOneField(
+        Client,
+        on_delete=models.CASCADE,
+        related_name='portal_access'
+    )
+    token = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Portal de relatórios - {self.client.name}"
+
+
 class ServiceOrder(models.Model):
     STATUS_CHOICES = [
         ('aberta', 'Aguardando Despacho'),

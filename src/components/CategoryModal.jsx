@@ -27,7 +27,7 @@ export default function CategoryModal({ isOpen, onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-[#DCE5EF] rounded-2xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
         {/* Botão Fechar */}
         <button
           onClick={onClose}
@@ -56,7 +56,7 @@ export default function CategoryModal({ isOpen, onClose, onSave }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-800/20 focus:border-slate-800 transition"
+              className="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#245B83]/20 focus:border-[#245B83] transition"
             />
           </div>
 
@@ -73,7 +73,7 @@ export default function CategoryModal({ isOpen, onClose, onSave }) {
               placeholder={`Ex.: Verificar painel de alarme\nTestar acionadores manuais\nConferir sirenes`}
               value={itemsText}
               onChange={(e) => setItemsText(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-800/20 focus:border-slate-800 transition resize-none"
+              className="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#245B83]/20 focus:border-[#245B83] transition resize-none"
             />
           </div>
 

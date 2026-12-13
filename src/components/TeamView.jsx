@@ -52,7 +52,7 @@ export default function TeamView() {
           {teamMembers.map((member) => (
             <div
               key={member.id}
-              className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex items-start gap-4 hover:border-gray-200 transition"
+              className="bg-[#DCE5EF] p-5 rounded-xl border border-[#D8E1EB] shadow-sm flex items-start gap-4 hover:border-gray-200 transition"
             >
               <div
                 className={`w-10 h-10 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${getAvatarBg(

@@ -285,7 +285,7 @@ export default function NewTemplateModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl overflow-hidden my-8 relative flex flex-col max-h-[90vh]">
+      <div className="bg-[#DCE5EF] rounded-xl shadow-xl w-full max-w-4xl overflow-hidden my-8 relative flex flex-col max-h-[90vh]">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
@@ -381,12 +381,12 @@ export default function NewTemplateModal({
             </div>
 
             {categories.length === 0 ? (
-              <p className="text-sm text-gray-500 italic text-center py-6 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+              <p className="text-sm text-gray-500 italic text-center py-6 bg-[#E8EEF5] rounded-lg border border-dashed border-[#D8E1EB]">
                 Nenhuma categoria adicionada. Clique em "Adicionar Categoria" para criar manualmente ou "Carregar Checklist Padrão" acima.
               </p>
             ) : (
               categories.map((category, catIndex) => (
-                <div key={catIndex} className="p-4 bg-gray-50 rounded-lg border border-gray-200 space-y-4">
+                <div key={catIndex} className="p-4 bg-[#E8EEF5] rounded-lg border border-[#D8E1EB] space-y-4">
                   {/* Título da Categoria */}
                   <div className="flex items-center gap-2">
                     <input
@@ -513,7 +513,7 @@ export default function NewTemplateModal({
         {/* SUB-MODAL DEDICADO: REGISTO / RELATÓRIO FOTOGRÁFICO */}
         {isPhotoModalOpen && (
           <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="bg-[#DCE5EF] rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
               {/* Header do Sub-Modal */}
               <div className="flex items-center justify-between px-6 py-4 bg-gray-900 text-white">
                 <div className="flex items-center gap-2">
@@ -572,10 +572,10 @@ export default function NewTemplateModal({
                     {photos.map((photo, index) => (
                       <div
                         key={photo.id}
-                        className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden flex flex-col"
+                        className="bg-[#DCE5EF] rounded-lg border border-[#D8E1EB] shadow-sm overflow-hidden flex flex-col"
                       >
                         {/* Imagem Preview */}
-                        <div className="relative h-44 bg-gray-100 flex items-center justify-center overflow-hidden group">
+                        <div className="relative h-44 bg-[#E8EEF5] flex items-center justify-center overflow-hidden group">
                           <img
                             src={photo.url}
                             alt={`Foto ${index + 1}`}
@@ -595,7 +595,7 @@ export default function NewTemplateModal({
                         </div>
 
                         {/* Campo de Legenda / Descrição por baixo */}
-                        <div className="p-3 bg-white border-t border-gray-100 space-y-1">
+                        <div className="p-3 bg-[#DCE5EF] border-t border-[#D8E1EB] space-y-1">
                           <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
                             Descrição / Legenda da Foto
                           </label>
@@ -604,7 +604,7 @@ export default function NewTemplateModal({
                             placeholder="Ex: Painel da Sala de Bombeiros, Substituição da bateria..."
                             value={photo.caption}
                             onChange={(e) => handleCaptionChange(photo.id, e.target.value)}
-                            className="w-full px-2.5 py-1.5 bg-gray-50 border border-gray-300 rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white"
+                            className="w-full px-2.5 py-1.5 bg-[#E8EEF5] border border-[#D8E1EB] rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white"
                           />
                         </div>
                       </div>

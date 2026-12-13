@@ -126,6 +126,177 @@ class ServiceOrderSignatureSerializer(serializers.ModelSerializer):
         model = ServiceOrderSignature
         fields = '__all__'
 
+class ServiceOrderListSerializer(serializers.ModelSerializer):
+    """Resposta reduzida para a listagem de ordens de serviço."""
+    client_name = serializers.ReadOnlyField(source='client.name')
+
+    class Meta:
+        model = ServiceOrder
+        fields = [
+            'id',
+            'os_number',
+            'client_name',
+            'execution_start',
+            'status',
+            'public_token',
+        ]
+
+
+
+
+class PublicPortalEquipmentSerializer(serializers.ModelSerializer):
+    equipment_name = serializers.ReadOnlyField(source='equipment.name')
+    equipment_location = serializers.ReadOnlyField(source='equipment.location')
+    template_name = serializers.ReadOnlyField(source='template.name')
+    categories = serializers.SerializerMethodField()
+    photos = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ServiceOrderEquipment
+        fields = [
+            'equipment_name',
+            'equipment_location',
+            'template_name',
+            'categories',
+            'photos',
+        ]
+
+    def get_categories(self, obj):
+        if not obj.template:
+            return []
+
+        responses_map = {
+            response.item_id: response
+            for response in obj.responses.all()
+        }
+
+        result = []
+        for category in obj.template.categories.all():
+            items = []
+
+            for item in category.items.all():
+                response = responses_map.get(item.id)
+                items.append({
+                    'id': item.id,
+                    'label': item.label,
+                    'status': response.status if response else (item.status or 'SIM'),
+                    'observation': (
+                        response.value if response
+                        else (item.observation or '')
+                    ),
+                })
+
+            result.append({
+                'id': category.id,
+                'title': category.title,
+                'items': items,
+            })
+
+        return result
+
+    def get_photos(self, obj):
+        if not obj.template:
+            return []
+
+        request = self.context.get('request')
+        result = []
+
+        for photo in obj.template.photos.all():
+            image_url = None
+
+            if photo.image:
+                image_url = photo.image.url
+                if request:
+                    image_url = request.build_absolute_uri(image_url)
+
+            result.append({
+                'label': photo.label,
+                'image': image_url,
+            })
+
+        return result
+
+
+class PublicPortalServiceOrderSerializer(serializers.ModelSerializer):
+    client_name = serializers.ReadOnlyField(source='client.name')
+    client_logo = serializers.SerializerMethodField()
+    technicians_details = serializers.SerializerMethodField()
+    signature_details = serializers.SerializerMethodField()
+    order_equipments = PublicPortalEquipmentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = ServiceOrder
+        fields = [
+            'id',
+            'os_number',
+            'created_at',
+            'execution_start',
+            'execution_end',
+            'check_in',
+            'check_out',
+            'execution_address',
+            'instructions',
+            'scope',
+            'complementary_services',
+            'conclusions',
+            'status',
+            'client_name',
+            'client_logo',
+            'technicians_details',
+            'signature_details',
+            'order_equipments',
+        ]
+
+    def get_client_logo(self, obj):
+        if not obj.client or not obj.client.logo:
+            return None
+
+        url = obj.client.logo.url
+        request = self.context.get('request')
+        return request.build_absolute_uri(url) if request else url
+
+    def get_technicians_details(self, obj):
+        return [
+            {
+                'name': (
+                    f'{technician.first_name} {technician.last_name}'.strip()
+                    or technician.username
+                )
+            }
+            for technician in obj.technicians.all()
+        ]
+
+    def get_signature_details(self, obj):
+        try:
+            signature = obj.signature
+        except ServiceOrderSignature.DoesNotExist:
+            return None
+
+        signature_url = None
+        if signature.client_signature:
+            signature_url = signature.client_signature.url
+            request = self.context.get('request')
+            if request:
+                signature_url = request.build_absolute_uri(signature_url)
+
+        technician_signature_url = None
+        if signature.technician_signature:
+            technician_signature_url = signature.technician_signature.url
+            request = self.context.get('request')
+            if request:
+                technician_signature_url = request.build_absolute_uri(
+                    technician_signature_url
+                )
+
+        return {
+            'client_name': signature.client_name,
+            'client_signature': signature_url,
+            'technician_name': signature.technician_name,
+            'technician_signature': technician_signature_url,
+            'signed_at': signature.signed_at,
+        }
+
+
 class ServiceOrderSerializer(serializers.ModelSerializer):
     client_name = serializers.ReadOnlyField(source='client.name')
     client_logo = serializers.SerializerMethodField()
@@ -165,19 +336,22 @@ class ServiceOrderSerializer(serializers.ModelSerializer):
         ]
 
     def get_signature_details(self, obj):
-        sig = ServiceOrderSignature.objects.filter(service_order=obj).first()
-        if sig:
-            request = self.context.get('request')
-            client_sig_url = sig.client_signature.url if sig.client_signature else None
-            if client_sig_url and request:
-                client_sig_url = request.build_absolute_uri(client_sig_url)
-            
-            return {
-                "client_name": sig.client_name,
-                "client_signature": client_sig_url,
-                "technician_name": sig.technician_name
-            }
-        return None
+        try:
+            sig = obj.signature
+        except ServiceOrderSignature.DoesNotExist:
+            return None
+
+        request = self.context.get('request')
+        client_sig_url = sig.client_signature.url if sig.client_signature else None
+
+        if client_sig_url and request:
+            client_sig_url = request.build_absolute_uri(client_sig_url)
+
+        return {
+            "client_name": sig.client_name,
+            "client_signature": client_sig_url,
+            "technician_name": sig.technician_name
+        }
 
     def create(self, validated_data):
         technicians_list = validated_data.pop('technicians', [])

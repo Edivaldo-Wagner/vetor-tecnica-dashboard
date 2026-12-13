@@ -25,7 +25,7 @@ export default function AppCampoCard() {
   return (
     <div className="space-y-6">
       {/* Visualização de Simulação Mobile */}
-      <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+      <div className="bg-[#DCE5EF] p-5 rounded-xl border border-[#D8E1EB] shadow-sm">
         <div className="flex justify-between items-center mb-4">
           <p className="text-[10px] font-mono text-gray-400 uppercase tracking-wider">
             APP DE CAMPO · VISÍVEL AO TÉCNICO
@@ -35,7 +35,7 @@ export default function AppCampoCard() {
           </span>
         </div>
 
-        <div className="border border-gray-200 rounded-lg p-4 bg-gray-50/30">
+        <div className="border border-[#D8E1EB] rounded-lg p-4 bg-[#E8EEF5]">
           <p className="text-[10px] font-mono text-gray-400">OS-2024-0186</p>
           <h3 className="text-sm font-bold text-slate-800 mb-1">
             Casa de bombas
@@ -45,7 +45,7 @@ export default function AppCampoCard() {
           </p>
 
           <div className="space-y-2 mb-4">
-            <div className="bg-white p-2.5 rounded border border-gray-200 text-xs text-gray-700 flex items-center gap-2">
+            <div className="bg-white p-2.5 rounded border border-[#D8E1EB] text-xs text-gray-700 flex items-center gap-2">
               <input
                 type="checkbox"
                 checked
@@ -54,7 +54,7 @@ export default function AppCampoCard() {
               />{" "}
               Nível de óleo
             </div>
-            <div className="bg-white p-2.5 rounded border border-gray-200 text-xs text-gray-700 flex items-center gap-2">
+            <div className="bg-white p-2.5 rounded border border-[#D8E1EB] text-xs text-gray-700 flex items-center gap-2">
               <input
                 type="checkbox"
                 checked
@@ -75,7 +75,7 @@ export default function AppCampoCard() {
       </div>
 
       {/* Lista de Clientes */}
-      <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+      <div className="bg-[#DCE5EF] p-5 rounded-xl border border-[#D8E1EB] shadow-sm">
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-sm font-bold text-slate-800">Clientes</h3>
           <a
@@ -90,7 +90,7 @@ export default function AppCampoCard() {
           {clients.map((cli, idx) => (
             <div
               key={idx}
-              className="flex items-center justify-between pb-3 border-b border-gray-100 last:border-0 last:pb-0"
+              className="flex items-center justify-between pb-3 border-b border-[#D8E1EB] last:border-0 last:pb-0"
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 bg-slate-700 rounded text-xs flex items-center justify-center font-bold text-white">

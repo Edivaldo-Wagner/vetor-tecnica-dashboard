@@ -33,7 +33,7 @@ export default function MetricsCards() {
       {metrics.map((item, idx) => (
         <div
           key={idx}
-          className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm"
+          className="bg-[#DCE5EF] p-4 rounded-xl border border-[#D8E1EB] shadow-sm"
         >
           <p className="text-[10px] font-bold text-gray-400 tracking-wider uppercase">
             {item.label}

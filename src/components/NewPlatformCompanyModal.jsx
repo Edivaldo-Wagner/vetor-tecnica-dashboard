@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNotifications } from "../contexts/NotificationContext";
 import { X } from "lucide-react";
 
 export default function NewPlatformCompanyModal({ isOpen, onClose, onSubmit }) {
@@ -11,6 +12,7 @@ export default function NewPlatformCompanyModal({ isOpen, onClose, onSubmit }) {
   });
 
   const [saving, setSaving] = useState(false);
+  const { showError } = useNotifications();
 
   if (!isOpen) return null;
 
@@ -28,7 +30,7 @@ export default function NewPlatformCompanyModal({ isOpen, onClose, onSubmit }) {
       window.location.reload();
     } catch (error) {
       console.error("Erro ao cadastrar empresa:", error);
-      alert("Ocorreu um erro ao guardar a empresa.");
+      showError("Ocorreu um erro ao guardar a empresa.");
     } finally {
       setSaving(false);
     }

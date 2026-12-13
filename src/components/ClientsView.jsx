@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Plus, Edit2, Trash2, FileText } from "lucide-react";
+import { createClientReportsPortal } from "../services/api";
+import { useNotifications } from "../contexts/NotificationContext";
+import { Plus, Edit2, Trash2, FileText, FilePlus2, Pencil, Link2 } from "lucide-react";
 import { useClients } from "../hooks/useClients";
 import NewClientModal from "../components/NewClientModal";
 
@@ -7,6 +9,8 @@ export default function ClientesView({ setCurrentTab }) {
   const { clients, loading, error, addClient, editClient, removeClient } = useClients();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [clientToEdit, setClientToEdit] = useState(null);
+  const { showSuccess, showError, showConfirm } = useNotifications();
+  const [portalLoading, setPortalLoading] = useState(null);
 
   const handleOpenCreate = () => {
     setClientToEdit(null);
@@ -19,13 +23,18 @@ export default function ClientesView({ setCurrentTab }) {
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`Tem certeza que deseja eliminar o cliente "${name}"?`)) {
-      try {
-        await removeClient(id);
-        window.location.reload();
-      } catch (err) {
-        alert("Erro ao eliminar o cliente.");
-      }
+    const confirmed = await showConfirm(
+      "Eliminar cliente?",
+      `Tem certeza que deseja eliminar o cliente "${name}"?`,
+      "Eliminar cliente"
+    );
+    if (!confirmed) return;
+
+    try {
+      await removeClient(id);
+      window.location.reload();
+    } catch (err) {
+      showError("Erro ao eliminar o cliente.");
     }
   };
 
@@ -41,6 +50,38 @@ export default function ClientesView({ setCurrentTab }) {
     sessionStorage.setItem("@vetortecnica:preselectedClientId", clientId);
     if (setCurrentTab) {
       setCurrentTab("os");
+    }
+  };
+
+  const handleClientPortal = async (client) => {
+    if (portalLoading) return;
+
+    setPortalLoading(client.id);
+
+    try {
+      const response = await createClientReportsPortal(client.id);
+
+      const portalUrl = `${window.location.origin}/portal-relatorios/${response.data.token}`;
+
+      try {
+        await navigator.clipboard.writeText(portalUrl);
+        showSuccess(
+          `Link do portal de ${client.name} copiado para a área de transferência.`
+        );
+      } catch {
+        window.prompt(
+          "Copie o link do portal de relatórios:",
+          portalUrl
+        );
+      }
+    } catch (err) {
+      const message =
+        err.response?.data?.detail ||
+        "Não foi possível gerar o portal de relatórios deste cliente.";
+
+      showError(message);
+    } finally {
+      setPortalLoading(null);
     }
   };
 
@@ -63,7 +104,7 @@ export default function ClientesView({ setCurrentTab }) {
       </div>
 
       {/* Tabela de Clientes */}
-      <div className="bg-transparent md:bg-white rounded-xl md:border border-gray-100 md:shadow-sm overflow-hidden p-0 md:p-6">
+      <div className="bg-transparent md:bg-[#DCE5EF] rounded-xl md:border border-[#D8E1EB] md:shadow-sm overflow-hidden p-0 md:p-6">
         {loading && (
           <p className="text-xs text-gray-500 py-4 font-mono">
             A carregar clientes da base de dados...
@@ -78,107 +119,130 @@ export default function ClientesView({ setCurrentTab }) {
 
         {!loading && !error && (
           <>
-          <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-gray-100 text-[10px] font-mono text-gray-400 uppercase tracking-wider">
-                <th className="pb-4 font-semibold w-1/3">CLIENTE</th>
-                <th className="pb-4 font-semibold w-1/4">CONTRATO</th>
-                <th className="pb-4 font-semibold w-1/6">ORDENS ATIVAS</th>
-                <th className="pb-4 font-semibold w-1/6 text-center">STATUS</th>
-                <th className="pb-4 font-semibold w-1/6 text-right pr-4">AÇÕES</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50 text-xs">
-              {clients.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="py-6 text-center text-gray-400 font-mono"
-                  >
-                    Nenhum cliente cadastrado na base de dados.
-                  </td>
-                </tr>
-              ) : (
-                clients.map((client) => {
+          <div className="hidden md:block rounded-2xl bg-[#E8EEF5] p-4">
+            {clients.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-8 py-12 text-center">
+                <p className="text-sm font-semibold text-slate-600">
+                  Nenhum cliente cadastrado na base de dados.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+                {clients.map((client) => {
                   const isAtivo = (client.status || "ativo") === "ativo";
 
                   return (
-                    <tr
+                    <article
                       key={client.id}
-                      className="hover:bg-gray-50/50 transition"
+                      className="group rounded-2xl border border-slate-200 bg-[#DCE5EF] p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg"
                     >
-                      {/* Nome do Cliente */}
-                      <td className="py-4 font-bold text-slate-800">
-                        {client.name}
-                      </td>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#C8D4E1] bg-white p-1.5 shadow-sm">
+                            {client.logo ? (
+                              <img
+                                src={client.logo.startsWith("http")
+                                  ? client.logo
+                                  : `${(import.meta.env.VITE_API_URL || "").replace(/\/$/, "")}${client.logo.startsWith("/") ? "" : "/"}${client.logo}`}
+                                alt={`Logótipo de ${client.name}`}
+                                className="h-full w-full object-contain"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span className="text-base font-extrabold text-blue-700">
+                                {(client.name || "C").charAt(0).toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="truncate text-sm font-bold text-slate-800">
+                              {client.name}
+                            </h3>
+                            <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              Cliente
+                            </p>
+                          </div>
+                        </div>
 
-                      {/* Código do Contrato / Data */}
-                      <td className="py-4 text-gray-400 font-mono text-[11px]">
-                        {client.contract_code || "—"}
-                      </td>
-
-                      {/* Ordens Ativas */}
-                      <td className="py-4 text-gray-500 font-mono text-[11px] pl-4">
-                        {client.active_orders_count}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-4 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1 rounded-full justify-center ${
-                            isAtivo
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-amber-100/70 text-amber-800"
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isAtivo ? "bg-emerald-500" : "bg-amber-500"
-                            }`}
-                          ></span>
-                          {client.status}
+                        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                          isAtivo
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${
+                            isAtivo ? "bg-emerald-500" : "bg-amber-500"
+                          }`} />
+                          {client.status || "ativo"}
                         </span>
-                      </td>
+                      </div>
 
-                      {/* Ações (Criar O.S., Editar e Apagar) */}
-                      <td className="py-4 text-right pr-4">
-                        <div className="flex items-center justify-end gap-1">
+                      <div className="mt-5 grid grid-cols-2 gap-3">
+                        <div className="rounded-xl bg-[#E8EEF5] p-3">
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            Contrato
+                          </p>
+                          <p className="mt-1 truncate text-xs font-semibold text-slate-700">
+                            {client.contract_code || "—"}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-[#E8EEF5] p-3">
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            Ordens ativas
+                          </p>
+                          <p className="mt-1 text-lg font-extrabold leading-none text-slate-800">
+                            {client.active_orders_count ?? 0}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-[#D8E1EB] pt-4">
+                        <span className="text-[10px] font-medium text-slate-400">
+                          Gestão do cliente
+                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            onClick={() => handleClientPortal(client)}
+                            disabled={portalLoading === client.id}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100 disabled:opacity-50"
+                            title="Gerar ou copiar o portal de relatórios do cliente"
+                          >
+                            <Link2 size={14} />
+                            <span>{portalLoading === client.id ? "Aguarde..." : "Portal"}</span>
+                          </button>
                           <button
                             onClick={() => handleCreateOSForClient(client.id)}
-                            className="p-1.5 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
                             title="Criar Ordem de Serviço para este Cliente"
                           >
-                            <FileText size={15} />
+                            <FilePlus2 size={14} /><span>Criar OS</span>
                           </button>
                           <button
                             onClick={() => handleOpenEdit(client)}
-                            className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
                             title="Editar Cliente"
                           >
-                            <Edit2 size={15} />
+                            <Pencil size={14} /><span>Editar</span>
                           </button>
                           <button
                             onClick={() => handleDelete(client.id, client.name)}
-                            className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
                             title="Apagar Cliente"
                           >
-                            <Trash2 size={15} />
+                            <Trash2 size={14} /><span>Excluir</span>
                           </button>
                         </div>
-                      </td>
-                    </tr>
+                      </div>
+                    </article>
                   );
-                })
-              )}
-            </tbody>
-          </table>
+                })}
+              </div>
+            )}
           </div>
 
-          {/* Cartões mobile de Clientes */}
+      {/* Cartões mobile de Clientes */}
           <div className="md:hidden space-y-3">
             {clients.length === 0 ? (
-              <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-sm text-gray-400">
+              <div className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] p-8 text-center text-sm text-gray-400">
                 Nenhum cliente cadastrado na base de dados.
               </div>
             ) : (
@@ -186,15 +250,33 @@ export default function ClientesView({ setCurrentTab }) {
                 const isAtivo = (client.status || "ativo") === "ativo";
 
                 return (
-                  <article key={client.id} className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-4">
+                  <article key={client.id} className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] shadow-sm p-4 space-y-4">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                          Cliente
-                        </p>
-                        <h3 className="text-base font-bold text-slate-800 break-words">
-                          {client.name}
-                        </h3>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#C8D4E1] bg-white p-1.5 shadow-sm">
+                          {client.logo ? (
+                            <img
+                              src={client.logo.startsWith("http")
+                                ? client.logo
+                                : `${(import.meta.env.VITE_API_URL || "").replace(/\/$/, "")}${client.logo.startsWith("/") ? "" : "/"}${client.logo}`}
+                              alt={`Logótipo de ${client.name}`}
+                              className="h-full w-full object-contain"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span className="text-base font-extrabold text-blue-700">
+                              {(client.name || "C").charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                            Cliente
+                          </p>
+                          <h3 className="text-base font-bold text-slate-800 break-words">
+                            {client.name}
+                          </h3>
+                        </div>
                       </div>
 
                       <span className={`shrink-0 inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-full ${
@@ -205,7 +287,7 @@ export default function ClientesView({ setCurrentTab }) {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 border-t border-gray-100 pt-3">
+                    <div className="grid grid-cols-2 gap-3 border-t border-[#D8E1EB] pt-3">
                       <div className="min-w-0">
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                           Contrato
@@ -224,11 +306,20 @@ export default function ClientesView({ setCurrentTab }) {
                       </div>
                     </div>
 
-                    <div className="border-t border-gray-100 pt-3 space-y-2">
+                    <div className="border-t border-[#D8E1EB] pt-3 space-y-2">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                         Ações do cliente
                       </p>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleClientPortal(client)}
+                          disabled={portalLoading === client.id}
+                          className="min-h-11 px-1 py-2 bg-violet-50 text-violet-700 hover:bg-violet-100 rounded-lg text-[11px] font-semibold flex flex-col items-center justify-center gap-1 transition disabled:opacity-50"
+                        >
+                          <Link2 size={16} />
+                          {portalLoading === client.id ? "Aguarde..." : "Portal"}
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleCreateOSForClient(client.id)}

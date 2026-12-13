@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNotifications } from "../contexts/NotificationContext";
 import { X } from "lucide-react";
 import { useClients } from "../hooks/useClients";
 
@@ -16,6 +17,7 @@ export default function NewEquipmentModal({ isOpen, onClose, onSubmit, equipment
   const { clients } = useClients();
   const [formData, setFormData] = useState(initialFormState);
   const [saving, setSaving] = useState(false);
+  const { showError } = useNotifications();
 
   useEffect(() => {
     if (equipmentToEdit) {
@@ -50,7 +52,7 @@ export default function NewEquipmentModal({ isOpen, onClose, onSubmit, equipment
       window.location.reload();
     } catch (error) {
       console.error("Erro ao guardar equipamento:", error);
-      alert("Ocorreu um erro ao guardar o equipamento.");
+      showError("Ocorreu um erro ao guardar o equipamento.");
     } finally {
       setSaving(false);
     }
@@ -62,7 +64,7 @@ export default function NewEquipmentModal({ isOpen, onClose, onSubmit, equipment
         if (e.target === e.currentTarget) onClose();
       }}
      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-gray-100 overflow-hidden">
+      <div className="bg-[#DCE5EF] rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-gray-100 overflow-hidden">
         {/* Modal Header */}
         <div className="flex justify-between items-start border-b pb-4 px-6 pt-6">
           <div>

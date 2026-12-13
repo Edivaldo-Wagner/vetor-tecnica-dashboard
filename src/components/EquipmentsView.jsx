@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Plus, Edit2, Trash2 } from "lucide-react";
+import { useNotifications } from "../contexts/NotificationContext";
+import { Plus, Edit2, Trash2, Pencil } from "lucide-react";
 import { useEquipments } from "../hooks/useEquipments";
 import NewEquipmentModal from "./NewEquipmentModal";
 
@@ -7,6 +8,7 @@ export default function EquipmentsView() {
   const { equipments, loading, error, addEquipment, editEquipment, removeEquipment } = useEquipments();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [equipmentToEdit, setEquipmentToEdit] = useState(null);
+  const { showError, showConfirm } = useNotifications();
 
   const handleOpenCreate = () => {
     setEquipmentToEdit(null);
@@ -19,13 +21,18 @@ export default function EquipmentsView() {
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`Tem certeza que deseja eliminar o equipamento "${name}"?`)) {
-      try {
-        await removeEquipment(id);
-        window.location.reload()
-      } catch (err) {
-        alert("Erro ao eliminar o equipamento.");
-      }
+    const confirmed = await showConfirm(
+      "Eliminar equipamento?",
+      `Tem certeza que deseja eliminar o equipamento "${name}"?`,
+      "Eliminar equipamento"
+    );
+    if (!confirmed) return;
+
+    try {
+      await removeEquipment(id);
+      window.location.reload();
+    } catch (err) {
+      showError("Erro ao eliminar o equipamento.");
     }
   };
 
@@ -58,7 +65,7 @@ export default function EquipmentsView() {
       </div>
 
       {/* Tabela de Equipamentos */}
-      <div className="bg-transparent md:bg-white rounded-xl md:border border-gray-100 md:shadow-sm overflow-hidden p-0 md:p-6">
+      <div className="bg-transparent md:bg-[#DCE5EF] rounded-xl md:border border-[#D8E1EB] md:shadow-sm overflow-hidden p-0 md:p-6">
         {loading && (
           <p className="text-xs text-gray-500 py-4 font-mono">
             A carregar equipamentos da base de dados...
@@ -73,94 +80,113 @@ export default function EquipmentsView() {
 
         {!loading && !error && (
           <>
-          <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-gray-100 text-[10px] font-mono text-gray-400 uppercase tracking-wider">
-                <th className="pb-4 font-semibold w-1/4">SISTEMA / EQUIPAMENTO</th>
-                <th className="pb-4 font-semibold w-1/4">CLIENTE ASSOCIADO</th>
-                <th className="pb-4 font-semibold w-1/5">TIPO / MODELO</th>
-                <th className="pb-4 font-semibold w-1/5">LOCALIZAÇÃO</th>
-                <th className="pb-4 font-semibold w-1/10 text-right pr-4">AÇÕES</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50 text-xs">
-              {equipments.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="py-6 text-center text-gray-400 font-mono"
-                  >
-                    Nenhum equipamento cadastrado na base de dados.
-                  </td>
-                </tr>
-              ) : (
-                equipments.map((eq) => (
-                  <tr
+          <div className="hidden md:block rounded-2xl bg-[#E8EEF5] p-4">
+            {equipments.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-8 py-12 text-center">
+                <p className="text-sm font-semibold text-slate-600">
+                  Nenhum equipamento cadastrado na base de dados.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+                {equipments.map((eq) => (
+                  <article
                     key={eq.id}
-                    className="hover:bg-gray-50/50 transition"
+                    className="group rounded-2xl border border-slate-200 bg-[#DCE5EF] p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg"
                   >
-                    {/* Nome do Equipamento/Sistema */}
-                    <td className="py-4 font-bold text-slate-800">
-                      {eq.name}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                          <span className="text-lg font-bold">⚙</span>
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-bold text-slate-800">
+                            {eq.name}
+                          </h3>
+                          <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                            Equipamento / Sistema
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          onClick={() => handleOpenEdit(eq)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
+                          title="Editar Equipamento"
+                        >
+                          <Pencil size={14} /><span>Editar</span>
+                        </button>
+                        <button
+                          onClick={() => handleDelete(eq.id, eq.name)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
+                          title="Apagar Equipamento"
+                        >
+                          <Trash2 size={14} /><span>Excluir</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 space-y-3">
+                      <div className="rounded-xl bg-[#E8EEF5] px-3.5 py-3">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                          Cliente associado
+                        </p>
+                        <p className="mt-1 truncate text-xs font-semibold text-slate-700">
+                          {eq.client_name || `Cliente ID #${eq.client}`}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-xl bg-[#E8EEF5] p-3">
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            Tipo / Modelo
+                          </p>
+                          <p className="mt-1 truncate text-xs font-semibold text-slate-700">
+                            {eq.system_type || "—"}
+                          </p>
+                          {eq.model && (
+                            <p className="mt-1 truncate text-[10px] text-slate-500">
+                              {eq.model}
+                            </p>
+                          )}
+                        </div>
+                        <div className="rounded-xl bg-[#E8EEF5] p-3">
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            Localização
+                          </p>
+                          <p className="mt-1 line-clamp-2 text-xs font-semibold text-slate-700">
+                            {eq.location || "Não especificada"}
+                          </p>
+                        </div>
+                      </div>
+
                       {eq.serial_number && (
-                        <span className="block text-[10px] font-mono font-normal text-gray-400">
-                          S/N: {eq.serial_number}
-                        </span>
+                        <div className="flex items-center justify-between border-t border-[#D8E1EB] pt-3">
+                          <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                            Número de série
+                          </span>
+                          <span className="text-[10px] font-semibold text-slate-600">
+                            {eq.serial_number}
+                          </span>
+                        </div>
                       )}
-                    </td>
-
-                    {/* Cliente */}
-                    <td className="py-4 text-gray-600 font-medium">
-                      {eq.client_name || `Cliente ID #${eq.client}`}
-                    </td>
-
-                    {/* Tipo / Modelo */}
-                    <td className="py-4 text-gray-500 font-mono text-[11px]">
-                      <div>{eq.system_type}</div>
-                      {eq.model && (
-                        <div className="text-[10px] text-gray-400">{eq.model}</div>
-                      )}
-                    </td>
-
-                    {/* Localização */}
-                    <td className="py-4 text-gray-500 font-mono text-[11px]">
-                      {eq.location || "Não especificada"}
-                    </td>
-
-                    {/* Ações (Editar e Apagar) */}
-                    <td className="py-4 text-right pr-4 space-x-2">
-                      <button
-                        onClick={() => handleOpenEdit(eq)}
-                        className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                        title="Editar Equipamento"
-                      >
-                        <Edit2 size={15} />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(eq.id, eq.name)}
-                        className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                        title="Apagar Equipamento"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Cartões mobile de Equipamentos */}
+      {/* Cartões mobile de Equipamentos */}
           <div className="md:hidden space-y-3">
             {equipments.length === 0 ? (
-              <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-sm text-gray-400">
+              <div className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] p-8 text-center text-sm text-gray-400">
                 Nenhum equipamento cadastrado na base de dados.
               </div>
             ) : (
               equipments.map((eq) => (
-                <article key={eq.id} className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-4">
+                <article key={eq.id} className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] shadow-sm p-4 space-y-4">
                   <div className="min-w-0">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                       Equipamento / Sistema
@@ -175,7 +201,7 @@ export default function EquipmentsView() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 border-t border-gray-100 pt-3">
+                  <div className="grid grid-cols-2 gap-3 border-t border-[#D8E1EB] pt-3">
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
                         Cliente associado
@@ -203,7 +229,7 @@ export default function EquipmentsView() {
                     </div>
                   </div>
 
-                  <div className="border-t border-gray-100 pt-3 space-y-2">
+                  <div className="border-t border-[#D8E1EB] pt-3 space-y-2">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                       Ações do equipamento
                     </p>

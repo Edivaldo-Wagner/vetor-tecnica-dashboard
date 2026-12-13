@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Plus, Play, CheckCircle2, Clock, AlertCircle, FileText, CheckCircle, Edit, Trash2, Copy, Check, ExternalLink, X } from "lucide-react";
+import { useNotifications } from "../contexts/NotificationContext";
+import { Plus, Play, PlayCircle, Pencil, PenLine, FileDown, FileType, CheckCircle2, Clock, AlertCircle, FileText, CheckCircle, Edit, Trash2, Copy, Check, ExternalLink, X, ClipboardList, CheckCheck } from "lucide-react";
 import api from "../services/api";
 import { 
   getServiceOrders, 
@@ -7,6 +8,7 @@ import {
   getClients, 
   getEquipments, 
   getUsers,
+  updateInspectionTemplate,
   saveOrderExecution, 
   createServiceOrder,
   updateServiceOrder, 
@@ -14,12 +16,14 @@ import {
 } from "../services/api";
 import { buildServiceOrderReportHtml } from "../utils/serviceOrderReportHtml";
 import ExecuteServiceOrderModal from "./ExecuteServiceOrderModal";
+import NewTemplateModal from "./NewTemplateModal";
 import NewServiceOrderModal from "./NewServiceOrderModal";
 import assignMain from "../assets/assign-main.png";
 import markWater from "../assets/water-mark.png";
 import companyLogo from "../assets/logo.jpg";
 
 export default function ServiceOrdersView() {
+  const { showSuccess, showError, showConfirm } = useNotifications();
   const [orderToEdit, setOrderToEdit] = useState(null);
   const [orders, setOrders] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -35,7 +39,12 @@ export default function ServiceOrdersView() {
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isExecuteOpen, setIsExecuteOpen] = useState(false);
+  const [templateToEdit, setTemplateToEdit] = useState(null);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [isSavingChecklist, setIsSavingChecklist] = useState(false);
+  const [checklistTemplateChoices, setChecklistTemplateChoices] = useState([]);
   const [isNewOpen, setIsNewOpen] = useState(false);
+  const [lastCreatedOrderData, setLastCreatedOrderData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [shareLinkModal, setShareLinkModal] = useState({
   isOpen: false,
@@ -47,14 +56,11 @@ const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     loadData();
-  }, []);
 
-  useEffect(() => {
-    loadData();
     const savedClientId = sessionStorage.getItem("@vetortecnica:preselectedClientId");
     if (savedClientId) {
       sessionStorage.removeItem("@vetortecnica:preselectedClientId");
-      setPreselectedClientId(parseInt(savedClientId));
+      setPreselectedClientId(parseInt(savedClientId, 10));
       setIsNewOpen(true);
     }
   }, []);
@@ -89,6 +95,15 @@ const [copiedLink, setCopiedLink] = useState(false);
     }
   };
 
+  const loadOrders = async () => {
+    try {
+      const response = await getServiceOrders();
+      setOrders(response.data);
+    } catch (error) {
+      console.error("Erro ao atualizar Ordens de Serviço:", error);
+    }
+  };
+
   const loadData = async () => {
     try {
       const [resOrders, resTemplates, resClients, resEquipments, resTechs] = await Promise.all([
@@ -98,6 +113,7 @@ const [copiedLink, setCopiedLink] = useState(false);
         getEquipments(),
         getUsers()
       ]);
+
       setOrders(resOrders.data);
       setTemplates(resTemplates.data);
       setClients(resClients.data);
@@ -105,6 +121,161 @@ const [copiedLink, setCopiedLink] = useState(false);
       setTechnicians(resTechs.data);
     } catch (error) {
       console.error("Erro ao carregar dados de Ordens de Serviço:", error);
+    }
+  };
+
+  const handleEditOrder = async (order) => {
+    setIsLoading(true);
+    try {
+      const response = await api.get(`service-orders/${order.id}/`);
+      setOrderToEdit(response.data);
+      setIsNewOpen(true);
+    } catch (error) {
+      console.error("Erro ao carregar detalhes da O.S. para edição:", error);
+      showError("Não foi possível carregar os detalhes desta Ordem de Serviço.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleViewChecklist = async (order) => {
+    setIsLoading(true);
+    try {
+      const response = await api.get(`service-orders/${order.id}/`);
+      const orderEquipments = response.data.order_equipments || [];
+
+      const choices = orderEquipments
+        .map((item) => {
+          const templateId = typeof item.template === "object"
+            ? item.template?.id
+            : item.template;
+
+          const template = templates.find(
+            (t) => String(t.id) === String(templateId)
+          ) || (
+            typeof item.template === "object" && item.template?.id
+              ? item.template
+              : null
+          );
+
+          if (!template) return null;
+
+          return {
+            template,
+            equipmentName: item.equipment_name || "Equipamento"
+          };
+        })
+        .filter(Boolean)
+        .filter((choice, index, array) =>
+          array.findIndex(
+            (other) => String(other.template.id) === String(choice.template.id)
+          ) === index
+        );
+
+      if (choices.length === 0) {
+        showError("Esta Ordem de Serviço não possui um modelo de checklist associado.");
+        return;
+      }
+
+      if (choices.length === 1) {
+        setTemplateToEdit(choices[0].template);
+        setIsTemplateModalOpen(true);
+      } else {
+        setChecklistTemplateChoices(choices);
+      }
+    } catch (error) {
+      console.error("Erro ao carregar modelo da checklist:", error);
+      showError("Não foi possível carregar o modelo de checklist desta Ordem de Serviço.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSaveChecklistTemplate = async (templatePayload, photosList = []) => {
+    if (!templateToEdit) return;
+
+    try {
+      setIsSavingChecklist(true);
+
+      await updateInspectionTemplate(templateToEdit.id, {
+        name: templatePayload.name,
+        equipment_type: templatePayload.equipment_type,
+        equipment: templateToEdit.equipment || null,
+        categories: templatePayload.categories || []
+      });
+
+      // Sincronizar fotografias, seguindo a lógica de ChecklistsView
+      const originalPhotos = templateToEdit.photos || [];
+      const currentPhotoIds = photosList
+        .filter((photo) => !photo.file)
+        .map((photo) => String(photo.id));
+
+      for (const originalPhoto of originalPhotos) {
+        if (!currentPhotoIds.includes(String(originalPhoto.id))) {
+          try {
+            await api.delete(`inspection-photos/${originalPhoto.id}/`);
+          } catch (error) {
+            console.error("Erro ao apagar fotografia:", error);
+          }
+        }
+      }
+
+      for (const photo of photosList) {
+        if (photo.file) {
+          const formData = new FormData();
+          formData.append("template", templateToEdit.id);
+          formData.append("label", photo.caption || "Sem descrição");
+          formData.append("image", photo.file);
+
+          try {
+            await api.post("inspection-photos/", formData, {
+              headers: { "Content-Type": "multipart/form-data" }
+            });
+          } catch (error) {
+            console.error("Erro ao carregar nova fotografia:", error);
+          }
+        } else {
+          const originalPhoto = originalPhotos.find(
+            (item) => String(item.id) === String(photo.id)
+          );
+
+          if (originalPhoto && originalPhoto.label !== photo.caption) {
+            try {
+              await api.patch(`inspection-photos/${photo.id}/`, {
+                label: photo.caption || "Sem descrição"
+              });
+            } catch (error) {
+              console.error("Erro ao atualizar legenda:", error);
+            }
+          }
+        }
+      }
+
+      const refreshedTemplates = await getInspectionTemplates();
+      setTemplates(refreshedTemplates.data);
+
+      setIsTemplateModalOpen(false);
+      setTemplateToEdit(null);
+      showSuccess("Modelo de checklist atualizado com sucesso.");
+    } catch (error) {
+      console.error("Erro ao atualizar modelo de checklist:", error);
+      showError("Não foi possível guardar as alterações do modelo de checklist.");
+    } finally {
+      setIsSavingChecklist(false);
+    }
+  };
+
+  const handleExecuteOrder = async (order) => {
+    setIsLoading(true);
+    try {
+      const response = await api.get(`service-orders/${order.id}/`);
+      setSelectedOrder(response.data);
+      setIsExecuteOpen(true);
+    } catch (error) {
+      console.error("Erro ao carregar detalhes da O.S. para execução:", error);
+      alert("Não foi possível carregar os detalhes desta Ordem de Serviço.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -118,7 +289,7 @@ const [copiedLink, setCopiedLink] = useState(false);
     try {
       await createServiceOrder(orderData);
       setIsNewOpen(false);
-      loadData();
+      loadOrders();
       //window.location.reload();
     } catch (error) {
       console.error("Erro ao criar Ordem de Serviço:", error);
@@ -134,10 +305,11 @@ const [copiedLink, setCopiedLink] = useState(false);
           await updateServiceOrder(orderToEdit.id, orderData);
         } else {
           await createServiceOrder(orderData);
+          setLastCreatedOrderData({ ...orderData });
         }
         setIsNewOpen(false);
         setOrderToEdit(null);
-        loadData();
+        loadOrders();
       } catch (error) {
         console.error("Erro ao salvar Ordem de Serviço:", error);
       } finally {
@@ -145,13 +317,94 @@ const [copiedLink, setCopiedLink] = useState(false);
       }
     };
 
+    const handleDuplicateOrder = async (order) => {
+      if (isLoading) return;
+
+      setIsLoading(true);
+      try {
+        // Buscar os dados completos, incluindo técnicos e equipamentos.
+        const response = await api.get(`service-orders/${order.id}/`);
+        const original = response.data;
+
+        // Gerar um número diferente dos que já estão carregados.
+        const existingNumbers = new Set(
+          orders.map((item) => String(item.os_number))
+        );
+
+        let newNumber;
+        do {
+          newNumber = String(Math.floor(1000 + Math.random() * 9000));
+        } while (existingNumbers.has(newNumber));
+
+        const getId = (value) => {
+          if (value && typeof value === "object") return value.id;
+          return value || null;
+        };
+
+        const technicians = Array.isArray(original.technicians)
+          ? original.technicians.map(getId).filter(Boolean)
+          : (original.technicians_details || [])
+              .map((tech) => getId(tech))
+              .filter(Boolean);
+
+        const orderEquipments = (original.order_equipments || [])
+          .map((item) => ({
+            equipment: getId(item.equipment),
+            template: getId(item.template),
+          }))
+          .filter((item) => item.equipment);
+
+        const duplicateData = {
+          os_number: newNumber,
+          client: getId(original.client),
+          execution_address: original.execution_address || "",
+          scope: original.scope || "",
+          instructions: original.instructions || "",
+          execution_start: original.execution_start || null,
+          execution_end: original.execution_end || null,
+          technicians,
+          order_equipments_input: orderEquipments,
+          status: "aberta",
+        };
+
+        if (!duplicateData.client) {
+          throw new Error("Não foi possível identificar o cliente da O.S. original.");
+        }
+
+        await createServiceOrder(duplicateData);
+        await loadOrders();
+
+        showSuccess(`O.S. duplicada com sucesso! Novo número: #${newNumber}`);
+      } catch (error) {
+        console.error("Erro ao duplicar Ordem de Serviço:", error);
+
+        const detail =
+          error.response?.data?.os_number?.[0] ||
+          error.response?.data?.detail ||
+          error.message ||
+          "Não foi possível duplicar a Ordem de Serviço.";
+
+        showError(`Erro ao duplicar O.S.: ${detail}`);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     const handleDeleteOrder = async (id) => {
-      if (!window.confirm("Tens a certeza que pretendes eliminar esta Ordem de Serviço?")) return;
+      const confirmed = await showConfirm(
+        "Eliminar Ordem de Serviço?",
+        "Tens a certeza que pretendes eliminar esta Ordem de Serviço? Esta ação não poderá ser desfeita.",
+        "Eliminar O.S."
+      );
+      if (!confirmed) return;
+
       try {
         await deleteServiceOrder(id);
-        loadData();
+        await loadOrders();
+        showSuccess("Ordem de Serviço eliminada com sucesso.");
       } catch (error) {
         console.error("Erro ao apagar Ordem de Serviço:", error);
+        showError("Não foi possível eliminar a Ordem de Serviço.");
       }
     };
 
@@ -159,7 +412,7 @@ const [copiedLink, setCopiedLink] = useState(false);
     setIsLoading(true);
     try {
       const response = await saveOrderExecution(executionData);
-      loadData();
+      loadOrders();
       return response; // Agora sim, retorna a resposta corretamente guardada
     } catch (error) {
       console.error("Erro ao salvar execução:", error);
@@ -559,7 +812,7 @@ const [copiedLink, setCopiedLink] = useState(false);
   return (
     <div className="space-y-6">
       {/* Header com Ações */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[#DCE5EF] p-4 rounded-xl border border-[#D8E1EB] shadow-sm">
         <div>
           <h2 className="text-lg font-bold text-slate-800">Ordens de Serviço</h2>
           <p className="text-xs text-slate-500">Gestão de vistorias, checklists e relatórios de campo</p>
@@ -582,7 +835,7 @@ const [copiedLink, setCopiedLink] = useState(false);
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
             activeTab === "abertas"
               ? "bg-slate-900 text-white shadow-sm"
-              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              : "bg-[#E8EEF5] text-slate-700 hover:bg-[#DCE6F0] border border-[#D8E1EB]"
           }`}
         >
           <Clock size={14} className={activeTab === "abertas" ? "text-amber-400" : "text-slate-400"} />
@@ -599,7 +852,7 @@ const [copiedLink, setCopiedLink] = useState(false);
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
             activeTab === "concluidas"
               ? "bg-slate-900 text-white shadow-sm"
-              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              : "bg-[#E8EEF5] text-slate-700 hover:bg-[#DCE6F0] border border-[#D8E1EB]"
           }`}
         >
           <CheckCircle size={14} className={activeTab === "concluidas" ? "text-green-400" : "text-slate-400"} />
@@ -613,121 +866,159 @@ const [copiedLink, setCopiedLink] = useState(false);
       </div>
 
       {/* Lista da Aba Ativa */}
-      <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
-              <tr>
-                <th className="p-3">Nº O.S.</th>
-                <th className="p-3">Cliente</th>
-                <th className="p-3">Início Previsto</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {currentOrdersList.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="p-8 text-center text-slate-400 italic">
-                    {activeTab === "abertas" 
-                      ? "Nenhuma ordem de serviço aberta no momento." 
-                      : "Nenhuma ordem de serviço concluída registada."}
-                  </td>
-                </tr>
-              ) : (
-                currentOrdersList.map((os) => (
-                  <tr key={os.id} className="hover:bg-slate-50/80 transition">
-                    <td className="p-3 font-bold text-slate-800">#{os.os_number}</td>
-                    <td className="p-3">{os.client_name}</td>
-                    <td className="p-3">
-                      {os.execution_start ? new Date(os.execution_start).toLocaleString("pt-PT") : "—"}
-                    </td>
-                    <td className="p-3">
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase inline-flex items-center gap-1 ${
-                        os.status === "concluida" 
-                          ? "bg-green-100 text-green-700" 
-                          : os.status === "em_campo" 
-                          ? "bg-blue-100 text-blue-700" 
-                          : "bg-amber-100 text-amber-700"
-                      }`}>
-                        {os.status === "concluida" && <CheckCircle2 size={12} />}
-                        {os.status === "em_campo" && <Clock size={12} />}
-                        {os.status === "aberta" && <AlertCircle size={12} />}
-                        {os.status}
-                      </span>
-                    </td>
-                    <td className="p-3 text-right flex items-center justify-end gap-2">
-                      {/* BOTÃO EXPORTAR PDF DA O.S. */}
+      <div className="hidden md:block rounded-2xl bg-[#E8EEF5] p-4">
+        {currentOrdersList.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-[#DCE5EF] px-8 py-14 text-center">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+              <FileText size={25} />
+            </div>
+            <p className="text-sm font-semibold text-slate-700">
+              {activeTab === "abertas"
+                ? "Nenhuma ordem de serviço aberta no momento."
+                : "Nenhuma ordem de serviço concluída registada."}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              As ordens de serviço aparecerão aqui.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            {currentOrdersList.map((os) => (
+              <article
+                key={os.id}
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-[#DCE5EF] p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg"
+              >
+                <div className={`absolute left-0 top-0 h-full w-1 ${
+                  os.status === "concluida"
+                    ? "bg-emerald-500"
+                    : os.status === "em_campo"
+                    ? "bg-blue-500"
+                    : "bg-amber-400"
+                }`} />
 
-                      <button
-                        onClick={() => {
-                          setOrderToEdit(os);
-                          setIsNewOpen(true);
-                        }}
-                        className="p-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg transition"
-                        title="Editar Ordem de Serviço"
-                      >
-                        <Edit size={14} />
-                      </button>
+                <div className="flex items-start justify-between gap-4 pl-2">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                      Ordem de Serviço
+                    </p>
+                    <h3 className="mt-1 text-xl font-extrabold tracking-tight text-slate-800">
+                      #{os.os_number}
+                    </h3>
+                    <p className="mt-1 truncate text-sm font-medium text-slate-600">
+                      {os.client_name || "Cliente não identificado"}
+                    </p>
+                  </div>
 
-                      {/* BOTÃO APAGAR O.S. */}
-                      <button
-                        onClick={() => handleDeleteOrder(os.id)}
-                        className="p-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition"
-                        title="Eliminar Ordem de Serviço"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                  <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide ${
+                    os.status === "concluida"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : os.status === "em_campo"
+                      ? "bg-blue-50 text-blue-700"
+                      : "bg-amber-50 text-amber-700"
+                  }`}>
+                    {os.status === "concluida" && <CheckCircle2 size={12} />}
+                    {os.status === "em_campo" && <Clock size={12} />}
+                    {os.status === "aberta" && <AlertCircle size={12} />}
+                    {os.status || "Sem estado"}
+                  </span>
+                </div>
 
-                      <button
-                        onClick={() => handleExportPDF(os)}
-                        className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 font-medium rounded-lg text-xs inline-flex items-center gap-1.5 transition"
-                        title="Exportar Relatório PDF da O.S."
-                      >
-                        <FileText size={13} /> Exportar PDF
-                      </button>
+                <div className="mt-5 flex items-center gap-3 rounded-xl bg-[#E8EEF5] px-4 py-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-sm">
+                    <Clock size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                      Início previsto
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-slate-700">
+                      {os.execution_start
+                        ? new Date(os.execution_start).toLocaleString("pt-PT")
+                        : "Data não definida"}
+                    </p>
+                  </div>
+                </div>
 
-                      <button
-                        onClick={() => handleExportWord(os)}
-                        className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 font-medium rounded-lg text-xs inline-flex items-center gap-1.5 transition"
-                        title="Exportar Relatório Word da O.S."
-                      >
-                        <FileText size={13} /> Exportar Word
-                      </button>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#D8E1EB] pt-4">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleEditOrder(os)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
+                      title="Editar Ordem de Serviço"
+                    >
+                      <Pencil size={14} /><span>Editar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDuplicateOrder(os)}
+                      disabled={isLoading}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100 disabled:opacity-50"
+                      title="Duplicar Ordem de Serviço"
+                    >
+                      <Copy size={14} /><span>Duplicar</span>
+                    </button>
+                    <button
+                      onClick={() => handleDeleteOrder(os.id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
+                      title="Eliminar Ordem de Serviço"
+                    >
+                      <Trash2 size={14} /><span>Excluir</span>
+                    </button>
+                    <button
+                      onClick={() => handleExportPDF(os)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100"
+                      title="Exportar PDF"
+                    >
+                      <FileDown size={14} /><span>PDF</span>
+                    </button>
+                    <button
+                      onClick={() => handleExportWord(os)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                      title="Exportar Word"
+                    >
+                      <FileType size={14} /><span>Word</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenShareLinkModal(os)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100"
+                      title="Link público de assinatura"
+                    >
+                      <PenLine size={14} /><span>Assinatura</span>
+                    </button>
+                  </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleOpenShareLinkModal(os)}
-                        className="px-3 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium rounded-lg text-xs inline-flex items-center gap-1.5 transition"
-                        title="Abrir link público de assinatura do cliente"
-                      >
-                        Link Assinatura
-                      </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleViewChecklist(os)}
+                      disabled={isLoading}
+                      className="inline-flex items-center gap-2 rounded-xl border border-cyan-300 bg-cyan-50 px-4 py-2.5 text-xs font-bold text-cyan-800 shadow-sm transition hover:bg-cyan-100 disabled:opacity-50"
+                      title="Consultar checklist associada à ordem"
+                    >
+                      <ClipboardList size={15} />
+                      Ver Checklist
+                    </button>
 
-                      <button
-                        onClick={() => {
-                          setSelectedOrder(os);
-                          setIsExecuteOpen(true);
-                        }}
-                        className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 font-medium rounded-lg text-xs inline-flex items-center gap-1.5 transition"
-                      >
-                        <Play size={13} /> Executar / Checklist
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                    <button
+                      onClick={() => handleExecuteOrder(os)}
+                      className="inline-flex items-center gap-2 rounded-xl border border-teal-600 bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700"
+                    >
+                      <PlayCircle size={15} />
+                      Executar / Checklist
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
-
-
 
       {/* Cartões de O.S. para telemóveis */}
       <div className="md:hidden space-y-3">
         {currentOrdersList.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+          <div className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] p-8 text-center text-sm text-slate-400">
             {activeTab === "abertas"
               ? "Nenhuma ordem de serviço aberta no momento."
               : "Nenhuma ordem de serviço concluída registada."}
@@ -736,7 +1027,7 @@ const [copiedLink, setCopiedLink] = useState(false);
           currentOrdersList.map((os) => (
             <article
               key={os.id}
-              className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4"
+              className="bg-[#DCE5EF] rounded-xl border border-[#D8E1EB] shadow-sm p-4 space-y-4"
             >
               {/* Identificação e estado */}
               <div className="flex items-start justify-between gap-3">
@@ -764,7 +1055,7 @@ const [copiedLink, setCopiedLink] = useState(false);
               </div>
 
               {/* Dados do cliente */}
-              <div className="space-y-2 border-t border-slate-100 pt-3">
+              <div className="space-y-2 border-t border-[#D8E1EB] pt-3">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                     Cliente
@@ -787,7 +1078,7 @@ const [copiedLink, setCopiedLink] = useState(false);
               </div>
 
               {/* Ações — todas visíveis */}
-              <div className="border-t border-slate-100 pt-3 space-y-3">
+              <div className="border-t border-[#D8E1EB] pt-3 space-y-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Gestão da ordem
                 </p>
@@ -795,10 +1086,7 @@ const [copiedLink, setCopiedLink] = useState(false);
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setOrderToEdit(os);
-                      setIsNewOpen(true);
-                    }}
+                    onClick={() => handleEditOrder(os)}
                     className="min-h-10 px-2 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
                   >
                     <Edit size={14} /> Editar
@@ -806,10 +1094,16 @@ const [copiedLink, setCopiedLink] = useState(false);
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedOrder(os);
-                      setIsExecuteOpen(true);
-                    }}
+                    onClick={() => handleViewChecklist(os)}
+                    disabled={isLoading}
+                    className="min-h-10 px-2 py-2 bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                  >
+                    <ClipboardList size={14} /> Ver Checklist
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExecuteOrder(os)}
                     className="min-h-10 px-2 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
                   >
                     <Play size={14} /> Executar / Checklist
@@ -846,7 +1140,7 @@ const [copiedLink, setCopiedLink] = useState(false);
                   </button>
                 </div>
 
-                <div className="border-t border-slate-100 pt-3">
+                <div className="border-t border-[#D8E1EB] pt-3">
                   <button
                     type="button"
                     onClick={() => handleDeleteOrder(os.id)}
@@ -877,6 +1171,69 @@ const [copiedLink, setCopiedLink] = useState(false);
         technicians={technicians}
         preselectedClientId={preselectedClientId}
         orderToEdit={orderToEdit}
+        initialData={lastCreatedOrderData}
+      />
+
+      {checklistTemplateChoices.length > 0 && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#C8D4E1] bg-[#DCE5EF] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#C8D4E1] bg-[#E8EEF5] px-5 py-4">
+              <div>
+                <h2 className="text-sm font-bold text-slate-800">Selecionar Checklist</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Escolha o modelo que pretende editar.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChecklistTemplateChoices([])}
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+                title="Fechar"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className="space-y-2 p-4">
+              {checklistTemplateChoices.map((choice) => (
+                <button
+                  key={choice.template.id}
+                  type="button"
+                  onClick={() => {
+                    setTemplateToEdit(choice.template);
+                    setChecklistTemplateChoices([]);
+                    setIsTemplateModalOpen(true);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl border border-[#C8D4E1] bg-white p-4 text-left transition hover:border-cyan-400 hover:bg-cyan-50"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-100 text-cyan-800">
+                    <ClipboardList size={19} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-800">
+                      {choice.template.name}
+                    </span>
+                    <span className="mt-1 block text-xs text-slate-500">
+                      {choice.equipmentName}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <NewTemplateModal
+        isOpen={isTemplateModalOpen}
+        onClose={() => {
+          setIsTemplateModalOpen(false);
+          setTemplateToEdit(null);
+        }}
+        onSave={handleSaveChecklistTemplate}
+        isLoading={isSavingChecklist}
+        equipments={equipments}
+        templateToEdit={templateToEdit}
       />
 
       <ExecuteServiceOrderModal
@@ -891,7 +1248,7 @@ const [copiedLink, setCopiedLink] = useState(false);
       {shareLinkModal.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#D8E1EB] bg-slate-50/70">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
                   <FileText size={18} />

@@ -1,5 +1,6 @@
 // ChecklistsView.jsx
 import React, { useState, useEffect } from "react";
+import { useNotifications } from "../contexts/NotificationContext";
 import { ClipboardCheck, Plus, ChevronDown, ChevronRight, ListPlus, Edit2, Trash2, Loader2, FileText } from "lucide-react";
 import api, { getEquipments } from "../services/api";
 import { useInspectionTemplates } from "../hooks/useInspectionTemplates";
@@ -19,6 +20,7 @@ export default function ChecklistsView() {
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const { showError, showConfirm } = useNotifications();
 
   useEffect(() => {
     const fetchEquipments = async () => {
@@ -45,13 +47,18 @@ export default function ChecklistsView() {
 
   const handleDeleteTemplate = async (tmpl, e) => {
     e.stopPropagation();
-    if (window.confirm(`Tem certeza que deseja apagar o modelo "${tmpl.name}"?`)) {
-      try {
-        await removeTemplate(tmpl.id);
-        window.location.reload();
-      } catch (err) {
-        alert("Erro ao eliminar o modelo de checklist.");
-      }
+    const confirmed = await showConfirm(
+      "Eliminar modelo de checklist?",
+      `Tem certeza que deseja apagar o modelo "${tmpl.name}"?`,
+      "Eliminar modelo"
+    );
+    if (!confirmed) return;
+
+    try {
+      await removeTemplate(tmpl.id);
+      window.location.reload();
+    } catch (err) {
+      showError("Erro ao eliminar o modelo de checklist.");
     }
   };
 
@@ -609,7 +616,7 @@ export default function ChecklistsView() {
       window.location.reload();
     } catch (err) {
       console.error("Erro ao guardar modelo:", err);
-      alert("Ocorreu um erro ao guardar o modelo de checklist.");
+      showError("Ocorreu um erro ao guardar o modelo de checklist.");
     } finally {
       setIsSaving(false);
     }
@@ -625,7 +632,7 @@ export default function ChecklistsView() {
       window.location.reload();
     } catch (err) {
       console.error("Erro ao adicionar item:", err);
-      alert("Erro ao salvar o item de inspeção.");
+      showError("Erro ao salvar o item de inspeção.");
     } finally {
       setIsSaving(false);
     }

@@ -10,6 +10,7 @@ import EquipmentsView from "./components/EquipmentsView";
 import ChecklistsView from "./components/ChecklistsView";
 import ServiceOrdersView from "./components/ServiceOrdersView";
 import PublicSignOrderPage from "./components/PublicSignOrderPage";
+import PublicClientReportsPage from "./components/PublicClientReportsPage";
 import AdminDashboard from "./components/AdminDashboard";
 import Login from "./components/Login.jsx";
 import { AuthContext } from "./authContext/AuthContext.jsx";
@@ -35,12 +36,17 @@ export default function App() {
     return <PublicSignOrderPage token={matchPublicSign[1]} />;
   }
 
+  const matchClientPortal = window.location.pathname.match(/^\/portal-relatorios\/([^/]+)\/?$/);
+  if (matchClientPortal) {
+    return <PublicClientReportsPage token={matchClientPortal[1]} />;
+  }
+
   if (!user) {
     return <Login />;
   }
 
   return (
-    <div className="flex h-screen w-screen bg-slate-50 font-sans overflow-hidden">
+    <div className="flex h-screen w-screen bg-[#EAF0F6] font-sans overflow-hidden">
       {/* Menu Lateral */}
       <Sidebar currentTab={currentTab} setCurrentTab={handleSetTab} />
 
