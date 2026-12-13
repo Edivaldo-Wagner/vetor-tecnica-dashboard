@@ -1,3 +1,4 @@
+import assignMain from "../assets/assign-main.png";
 import markWater from "../assets/water-mark.png";
 import companyLogo from "../assets/logo.jpg";
 
@@ -450,9 +451,7 @@ export function buildServiceOrderReportHtml(os, templates = [], { autoPrint = fa
                 <td class="signature-cell">
                   <div class="signature-img-box">
                     ${
-                      technicianSig
-                        ? `<img src="${technicianSig}" class="signature-img" alt="Assinatura Técnico" />`
-                        : `<span style="font-size:10px;color:#dc2626;">Sem assinatura registada</span>`
+                      `<img src="${technicianSig || assignMain}" class="signature-img" alt="Assinatura Técnico" />`
                     }
                   </div>
                   <div class="signature-line">
