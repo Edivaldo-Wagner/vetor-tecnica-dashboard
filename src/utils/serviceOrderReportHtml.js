@@ -304,19 +304,22 @@ export function buildServiceOrderReportHtml(os, templates = [], { autoPrint = fa
           }
           .photo-container {
             width: 100%;
+            max-width: 300px;
             height: 160px;
             background-color: #f9f9f9;
             border: 1px solid #ccc;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 4px;
+            margin: 0 auto 4px;
             overflow: hidden;
           }
           .photo-img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
           }
           .photo-caption {
             font-size: 9px;

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 
-const API_URL = "http://localhost:8000/api/team-members/";
+const API_URL = `${import.meta.env.VITE_API_URL}/api/team-members/`;
 
 export function useTeam() {
   const [teamMembers, setTeamMembers] = useState([]);

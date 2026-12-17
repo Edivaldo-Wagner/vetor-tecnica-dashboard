@@ -128,7 +128,7 @@ export default function NewTemplateModal({
       const formattedPhotos = (templateToEdit.photos || []).map((photo) => {
         let imageUrl = photo.image;
         if (imageUrl && !imageUrl.startsWith("http") && !imageUrl.startsWith("blob:")) {
-          const baseUrl = import.meta.env.VITE_API_URL || "http://127.0.0.1:8001";
+          const baseUrl = import.meta.env.VITE_API_URL;
           imageUrl = `${baseUrl}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
         }
         return {

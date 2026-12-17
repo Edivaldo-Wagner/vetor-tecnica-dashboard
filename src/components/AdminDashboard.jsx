@@ -42,7 +42,7 @@ export default function AdminDashboard() {
   // Alternar Status do Utilizador (Ativar/Desativar)
   const toggleUserActive = async (id, currentStatus) => {
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/users/${id}/`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/users/${id}/`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -59,7 +59,7 @@ export default function AdminDashboard() {
   // Alterar o Papel (Role) do Utilizador
   const handleRoleChange = async (id, newRole) => {
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/users/${id}/`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/users/${id}/`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
