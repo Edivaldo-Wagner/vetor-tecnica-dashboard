@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 from django.contrib.auth import get_user_model
 from .models import (
     Client, 
@@ -67,9 +68,10 @@ class InspectionPhotoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InspectionPhoto
-        fields = ['id', 'template', 'label', 'image', 'created_at']
+        fields = ['id', 'template', 'service_order', 'label', 'image', 'created_at']
         extra_kwargs = {
             'template': {'required': False},
+            'service_order': {'required': False},
             'image': {'required': False}
         }
 
@@ -149,7 +151,6 @@ class PublicPortalEquipmentSerializer(serializers.ModelSerializer):
     equipment_location = serializers.ReadOnlyField(source='equipment.location')
     template_name = serializers.ReadOnlyField(source='template.name')
     categories = serializers.SerializerMethodField()
-    photos = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceOrderEquipment
@@ -158,7 +159,6 @@ class PublicPortalEquipmentSerializer(serializers.ModelSerializer):
             'equipment_location',
             'template_name',
             'categories',
-            'photos',
         ]
 
     def get_categories(self, obj):
@@ -194,35 +194,13 @@ class PublicPortalEquipmentSerializer(serializers.ModelSerializer):
 
         return result
 
-    def get_photos(self, obj):
-        if not obj.template:
-            return []
-
-        request = self.context.get('request')
-        result = []
-
-        for photo in obj.template.photos.all():
-            image_url = None
-
-            if photo.image:
-                image_url = photo.image.url
-                if request:
-                    image_url = request.build_absolute_uri(image_url)
-
-            result.append({
-                'label': photo.label,
-                'image': image_url,
-            })
-
-        return result
-
-
 class PublicPortalServiceOrderSerializer(serializers.ModelSerializer):
     client_name = serializers.ReadOnlyField(source='client.name')
     client_logo = serializers.SerializerMethodField()
     technicians_details = serializers.SerializerMethodField()
     signature_details = serializers.SerializerMethodField()
     order_equipments = PublicPortalEquipmentSerializer(many=True, read_only=True)
+    photos = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceOrder
@@ -245,7 +223,26 @@ class PublicPortalServiceOrderSerializer(serializers.ModelSerializer):
             'technicians_details',
             'signature_details',
             'order_equipments',
+            'photos',
         ]
+
+    def get_photos(self, obj):
+        request = self.context.get('request')
+        result = []
+
+        for photo in obj.photos.all():
+            image_url = photo.image.url if photo.image else None
+            if image_url and request:
+                image_url = request.build_absolute_uri(image_url)
+
+            result.append({
+                'id': photo.id,
+                'label': photo.label,
+                'image': image_url,
+                'created_at': photo.created_at,
+            })
+
+        return result
 
     def get_client_logo(self, obj):
         if not obj.client or not obj.client.logo:
@@ -298,6 +295,14 @@ class PublicPortalServiceOrderSerializer(serializers.ModelSerializer):
 
 
 class ServiceOrderSerializer(serializers.ModelSerializer):
+    os_number = serializers.CharField(
+        validators=[
+            UniqueValidator(
+                queryset=ServiceOrder.objects.all(),
+                message="Já existe uma Ordem de Serviço com este número. Por favor, informe outro número."
+            )
+        ]
+    )
     client_name = serializers.ReadOnlyField(source='client.name')
     client_logo = serializers.SerializerMethodField()
     technicians_details = serializers.SerializerMethodField()
@@ -312,10 +317,29 @@ class ServiceOrderSerializer(serializers.ModelSerializer):
     
     order_equipments = ServiceOrderEquipmentSerializer(many=True, read_only=True)
     order_equipments_input = serializers.JSONField(required=False, write_only=True)
+    photos = serializers.SerializerMethodField()
 
     class Meta:
         model = ServiceOrder
         fields = '__all__'
+
+    def get_photos(self, obj):
+        request = self.context.get('request')
+        result = []
+
+        for photo in obj.photos.all():
+            image_url = photo.image.url if photo.image else None
+            if image_url and request:
+                image_url = request.build_absolute_uri(image_url)
+
+            result.append({
+                'id': str(photo.id),
+                'label': photo.label,
+                'image': image_url,
+                'created_at': photo.created_at,
+            })
+
+        return result
 
     def get_client_logo(self, obj):
         if obj.client and obj.client.logo:

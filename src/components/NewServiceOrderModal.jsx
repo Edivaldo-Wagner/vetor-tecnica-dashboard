@@ -188,9 +188,8 @@ export default function NewServiceOrderModal({
                 type="text"
                 value={osNumber}
                 onChange={(e) => setOsNumber(e.target.value)}
-                disabled={!!orderToEdit}
                 required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none"
               />
             </div>
             <div>

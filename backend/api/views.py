@@ -145,6 +145,7 @@ class ServiceOrderViewSet(viewsets.ModelViewSet):
             'order_equipments__equipment',
             'order_equipments__template__categories__items',
             'order_equipments__responses',
+            'photos',
         ).order_by('-created_at')
 
     def get_serializer_class(self):
@@ -411,7 +412,7 @@ class InspectionItemViewSet(viewsets.ModelViewSet):
 class InspectionPhotoViewSet(viewsets.ModelViewSet):
     queryset = InspectionPhoto.objects.all()
     serializer_class = InspectionPhotoSerializer
-    parser_classes = [parsers.MultiPartParser, parsers.FormParser]
+    parser_classes = [parsers.MultiPartParser, parsers.FormParser, parsers.JSONParser]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -419,6 +420,16 @@ class InspectionPhotoViewSet(viewsets.ModelViewSet):
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def perform_destroy(self, instance):
+        image_name = instance.image.name if instance.image else None
+        storage = instance.image.storage if instance.image else None
+
+        # Primeiro remove o registo. Só depois elimina o ficheiro físico.
+        instance.delete()
+
+        if image_name and storage:
+            storage.delete(image_name)
 
 class TeamMemberViewSet(viewsets.ModelViewSet):
     queryset = TeamMember.objects.all().order_by('-created_at')
@@ -481,8 +492,8 @@ class PublicClientReportsPortalView(APIView):
                 'technicians',
                 'order_equipments__equipment',
                 'order_equipments__template__categories__items',
-                'order_equipments__template__photos',
                 'order_equipments__responses',
+                'photos',
             )
             .order_by('-execution_start', '-created_at')
         )

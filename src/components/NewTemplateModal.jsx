@@ -1,6 +1,6 @@
 // NewTemplateModal.jsx
 import React, { useState, useEffect } from "react";
-import { X, Plus, Trash2, Loader2, Sparkles, Camera, Image, Upload } from "lucide-react";
+import { X, Plus, Trash2, Loader2, Sparkles } from "lucide-react";
 
 // Dicionário de Categorias e Itens Padrão
 const PREDEFINED_CATALOG = {
@@ -114,37 +114,16 @@ export default function NewTemplateModal({
   const [equipmentType, setEquipmentType] = useState("");
   const [categories, setCategories] = useState([]);
 
-  // Estado para controlar as fotografias do relatório
-  const [photos, setPhotos] = useState([]);
-  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
 
   useEffect(() => {
     if (templateToEdit) {
       setTemplateName(templateToEdit.name || "");
       setEquipmentType(templateToEdit.equipment_type || "");
       setCategories(templateToEdit.categories || []);
-      
-      // Mapeia as fotos existentes ajustando o caminho para incluir a URL base do backend se necessário
-      const formattedPhotos = (templateToEdit.photos || []).map((photo) => {
-        let imageUrl = photo.image;
-        if (imageUrl && !imageUrl.startsWith("http") && !imageUrl.startsWith("blob:")) {
-          const baseUrl = import.meta.env.VITE_API_URL;
-          imageUrl = `${baseUrl}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
-        }
-        return {
-          id: photo.id,
-          url: imageUrl,
-          caption: photo.label || "",
-          file: null // fotos já salvas não precisam de novo upload físico
-        };
-      });
-
-      setPhotos(formattedPhotos);
     } else {
       setTemplateName("");
       setEquipmentType("");
       setCategories([]);
-      setPhotos([]);
     }
   }, [templateToEdit, isOpen]);
 
@@ -227,31 +206,6 @@ export default function NewTemplateModal({
     setCategories(updated);
   };
 
-  // --- FUNÇÕES DE GESTÃO DAS FOTOGRAFIAS ---
-  const handlePhotoUpload = (e) => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-
-    const newPhotoEntries = files.map((file) => ({
-      id: Date.now() + Math.random(),
-      url: URL.createObjectURL(file),
-      caption: "",
-      file: file 
-    }));
-
-    setPhotos((prev) => [...prev, ...newPhotoEntries]);
-  };
-
-  const handleCaptionChange = (id, newCaption) => {
-    setPhotos((prev) =>
-      prev.map((photo) => (photo.id === id ? { ...photo, caption: newCaption } : photo))
-    );
-  };
-
-  const handleRemovePhoto = (id) => {
-    setPhotos((prev) => prev.filter((photo) => photo.id !== id));
-  };
-
   // Submeter Formulário Completo
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -275,8 +229,7 @@ export default function NewTemplateModal({
         })),
     };
 
-    // Passa os dados do template e a lista de fotos separadamente para o onSave
-    onSave(templatePayload, photos);
+    onSave(templatePayload);
   };
 
   const getSuggestedItems = (catTitle) => {
@@ -339,22 +292,7 @@ export default function NewTemplateModal({
             </div>
           </div>
 
-          {/* BARRA DE AÇÕES: Botão de Fotos Destacado + Botão de Checklist Padrão */}
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-            {/* BOTÃO EM DESTAQUE VERMELHO PARA FOTOGRAFIAS */}
-            <button
-              type="button"
-              onClick={() => setIsPhotoModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-rose-600 text-white hover:bg-rose-700 rounded-lg text-xs font-bold shadow-md hover:shadow-lg transition-all border border-rose-500 active:scale-95"
-            >
-              <Camera className="w-4 h-4 text-white" />
-              <span>Anexar / Gerir Fotos</span>
-              <span className="bg-white text-rose-700 rounded-full px-2 py-0.5 text-[10px] font-extrabold ml-1">
-                {photos.length}
-              </span>
-            </button>
-
-            {/* BOTÃO CARREGAR CHECKLIST PADRÃO */}
             <button
               type="button"
               onClick={handleLoadDefaultTemplate}
@@ -510,137 +448,7 @@ export default function NewTemplateModal({
           </div>
         </form>
 
-        {/* SUB-MODAL DEDICADO: REGISTO / RELATÓRIO FOTOGRÁFICO */}
-        {isPhotoModalOpen && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
-            <div className="bg-[#DCE5EF] rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
-              {/* Header do Sub-Modal */}
-              <div className="flex items-center justify-between px-6 py-4 bg-gray-900 text-white">
-                <div className="flex items-center gap-2">
-                  <Camera className="w-5 h-5 text-rose-400" />
-                  <div>
-                    <h3 className="font-semibold text-base">Relatório Fotográfico de Campo</h3>
-                    <p className="text-xs text-gray-400">
-                      Adicione fotos e respetivas descrições/legendas (Uploads Ilimitados)
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsPhotoModalOpen(false)}
-                  className="p-1 hover:bg-gray-800 rounded-lg transition-colors text-gray-400 hover:text-white"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
 
-              {/* Corpo do Sub-Modal */}
-              <div className="p-6 overflow-y-auto space-y-6 flex-1 bg-gray-50">
-                {/* Zona de Drop / Upload */}
-                <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-rose-500 bg-white transition-colors cursor-pointer group">
-                  <label htmlFor="photo-upload-input" className="cursor-pointer block space-y-2">
-                    <div className="w-12 h-12 bg-rose-50 rounded-full flex items-center justify-center mx-auto text-rose-600 group-hover:scale-110 transition-transform">
-                      <Upload className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-gray-700">
-                        Clique aqui para carregar fotografias
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Pode selecionar múltiplas fotos de uma vez (PNG, JPG, JPEG)
-                      </p>
-                    </div>
-                  </label>
-                  <input
-                    id="photo-upload-input"
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handlePhotoUpload}
-                    className="hidden"
-                  />
-                </div>
-
-                {/* Lista de Fotos (Grid 2 Colunas) */}
-                {photos.length === 0 ? (
-                  <div className="text-center py-8 text-gray-400 space-y-2">
-                    <Image className="w-10 h-10 mx-auto opacity-40" />
-                    <p className="text-sm">Nenhuma fotografia adicionada ao relatório ainda.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {photos.map((photo, index) => (
-                      <div
-                        key={photo.id}
-                        className="bg-[#DCE5EF] rounded-lg border border-[#D8E1EB] shadow-sm overflow-hidden flex flex-col"
-                      >
-                        {/* Imagem Preview */}
-                        <div className="relative h-44 bg-[#E8EEF5] flex items-center justify-center overflow-hidden group">
-                          <img
-                            src={photo.url}
-                            alt={`Foto ${index + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                          <span className="absolute top-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded font-mono">
-                            #{index + 1}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemovePhoto(photo.id)}
-                            className="absolute top-2 right-2 p-1.5 bg-red-600 text-white rounded-lg opacity-90 hover:opacity-100 hover:bg-red-700 transition-all shadow-md"
-                            title="Eliminar Foto"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-
-                        {/* Campo de Legenda / Descrição por baixo */}
-                        <div className="p-3 bg-[#DCE5EF] border-t border-[#D8E1EB] space-y-1">
-                          <label className="block text-[11px] font-semibold text-gray-600 uppercase tracking-wider">
-                            Descrição / Legenda da Foto
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="Ex: Painel da Sala de Bombeiros, Substituição da bateria..."
-                            value={photo.caption}
-                            onChange={(e) => handleCaptionChange(photo.id, e.target.value)}
-                            className="w-full px-2.5 py-1.5 bg-[#E8EEF5] border border-[#D8E1EB] rounded-md text-xs focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Rodapé do Sub-Modal */}
-              <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200">
-                <span className="text-xs font-semibold text-gray-600">
-                  Total de Fotos: <strong className="text-gray-900">{photos.length}</strong>
-                </span>
-
-                <div className="flex items-center gap-2">
-                  {photos.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setPhotos([])}
-                      className="px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium"
-                    >
-                      Remover Todas
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsPhotoModalOpen(false)}
-                    className="px-4 py-2 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-lg transition-colors"
-                  >
-                    Concluir & Voltar
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

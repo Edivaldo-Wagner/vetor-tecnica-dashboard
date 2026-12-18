@@ -259,6 +259,13 @@ class InspectionPhoto(models.Model):
         related_name='photos',
         null=True, blank=True
     )
+    service_order = models.ForeignKey(
+        'ServiceOrder',
+        on_delete=models.CASCADE,
+        related_name='photos',
+        null=True,
+        blank=True
+    )
     label = models.CharField(max_length=100)
     image = models.ImageField(upload_to='inspection_photos/')
     created_at = models.DateTimeField(auto_now_add=True)

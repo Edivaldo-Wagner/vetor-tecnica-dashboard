@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNotifications } from "../contexts/NotificationContext";
-import { Plus, Play, PlayCircle, Pencil, PenLine, FileDown, FileType, CheckCircle2, Clock, AlertCircle, FileText, CheckCircle, Edit, Trash2, Copy, Check, ExternalLink, X, ClipboardList, CheckCheck } from "lucide-react";
+import { Plus, Play, PlayCircle, Pencil, PenLine, FileDown, FileType, CheckCircle2, Clock, AlertCircle, FileText, CheckCircle, Edit, Trash2, Copy, Check, ExternalLink, X, ClipboardList, CheckCheck, Camera } from "lucide-react";
 import api from "../services/api";
 import { 
   getServiceOrders, 
@@ -18,6 +18,7 @@ import { buildServiceOrderReportHtml } from "../utils/serviceOrderReportHtml";
 import ExecuteServiceOrderModal from "./ExecuteServiceOrderModal";
 import NewTemplateModal from "./NewTemplateModal";
 import NewServiceOrderModal from "./NewServiceOrderModal";
+import ServiceOrderPhotosModal from "./ServiceOrderPhotosModal";
 import assignMain from "../assets/assign-main.png";
 import markWater from "../assets/water-mark.png";
 import companyLogo from "../assets/logo.jpg";
@@ -26,6 +27,8 @@ export default function ServiceOrdersView() {
   const { showSuccess, showError, showConfirm } = useNotifications();
   const [orderToEdit, setOrderToEdit] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [orderForPhotos, setOrderForPhotos] = useState(null);
+  const [isPhotosModalOpen, setIsPhotosModalOpen] = useState(false);
   const [templates, setTemplates] = useState([]);
   const [clients, setClients] = useState([]);
   const [equipments, setEquipments] = useState([]);
@@ -191,7 +194,7 @@ const [copiedLink, setCopiedLink] = useState(false);
     }
   };
 
-  const handleSaveChecklistTemplate = async (templatePayload, photosList = []) => {
+  const handleSaveChecklistTemplate = async (templatePayload) => {
     if (!templateToEdit) return;
 
     try {
@@ -203,53 +206,6 @@ const [copiedLink, setCopiedLink] = useState(false);
         equipment: templateToEdit.equipment || null,
         categories: templatePayload.categories || []
       });
-
-      // Sincronizar fotografias, seguindo a lógica de ChecklistsView
-      const originalPhotos = templateToEdit.photos || [];
-      const currentPhotoIds = photosList
-        .filter((photo) => !photo.file)
-        .map((photo) => String(photo.id));
-
-      for (const originalPhoto of originalPhotos) {
-        if (!currentPhotoIds.includes(String(originalPhoto.id))) {
-          try {
-            await api.delete(`inspection-photos/${originalPhoto.id}/`);
-          } catch (error) {
-            console.error("Erro ao apagar fotografia:", error);
-          }
-        }
-      }
-
-      for (const photo of photosList) {
-        if (photo.file) {
-          const formData = new FormData();
-          formData.append("template", templateToEdit.id);
-          formData.append("label", photo.caption || "Sem descrição");
-          formData.append("image", photo.file);
-
-          try {
-            await api.post("inspection-photos/", formData, {
-              headers: { "Content-Type": "multipart/form-data" }
-            });
-          } catch (error) {
-            console.error("Erro ao carregar nova fotografia:", error);
-          }
-        } else {
-          const originalPhoto = originalPhotos.find(
-            (item) => String(item.id) === String(photo.id)
-          );
-
-          if (originalPhoto && originalPhoto.label !== photo.caption) {
-            try {
-              await api.patch(`inspection-photos/${photo.id}/`, {
-                label: photo.caption || "Sem descrição"
-              });
-            } catch (error) {
-              console.error("Erro ao atualizar legenda:", error);
-            }
-          }
-        }
-      }
 
       const refreshedTemplates = await getInspectionTemplates();
       setTemplates(refreshedTemplates.data);
@@ -263,6 +219,31 @@ const [copiedLink, setCopiedLink] = useState(false);
     } finally {
       setIsSavingChecklist(false);
     }
+  };
+
+  const handleOpenPhotosModal = async (order) => {
+    setIsLoading(true);
+    try {
+      const response = await api.get(`service-orders/${order.id}/`);
+      setOrderForPhotos(response.data);
+      setIsPhotosModalOpen(true);
+    } catch (error) {
+      console.error("Erro ao carregar fotografias da O.S.:", error);
+      showError("Não foi possível carregar os dados desta Ordem de Serviço.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handlePhotosUpdated = (updatedOrder) => {
+    setOrderForPhotos(updatedOrder);
+    setOrders((previous) =>
+      previous.map((item) =>
+        String(item.id) === String(updatedOrder.id)
+          ? { ...item, ...updatedOrder }
+          : item
+      )
+    );
   };
 
   const handleExecuteOrder = async (order) => {
@@ -312,6 +293,18 @@ const [copiedLink, setCopiedLink] = useState(false);
         loadOrders();
       } catch (error) {
         console.error("Erro ao salvar Ordem de Serviço:", error);
+
+        const responseData = error.response?.data;
+        const detail =
+          responseData?.os_number?.[0] ||
+          responseData?.detail ||
+          (responseData && Object.values(responseData).flat().find(
+            (value) => typeof value === "string"
+          )) ||
+          error.message ||
+          "Não foi possível salvar a Ordem de Serviço.";
+
+        showError(detail);
       } finally {
         setIsLoading(false);
       }
@@ -477,6 +470,13 @@ const [copiedLink, setCopiedLink] = useState(false);
   const assignBase64 = await convertImageToBase64(assignMain);
   const clientSignBase64 = os.signature_details?.client_signature ? await convertImageToBase64(os.signature_details.client_signature) : null;
 
+  const orderPhotos = await Promise.all(
+    (os.photos || []).map(async (photo) => ({
+      ...photo,
+      image: await convertImageToBase64(photo.image)
+    }))
+  );
+
   const formatDate = (dateStr) => {
     if (!dateStr) return "—";
     return new Date(dateStr).toLocaleString("pt-PT");
@@ -489,9 +489,6 @@ const [copiedLink, setCopiedLink] = useState(false);
   const renderEquipmentsHtml = () => {
     if (!os.order_equipments || os.order_equipments.length === 0) {
       return `
-        <table width="100%" style="width: 100% !important; border-collapse: collapse; mso-yfti-tbllook: 1194;">
-          <tr><td style="border: none; height: 12px; font-size: 1px; line-height: 1px; padding: 0;">&nbsp;</td></tr>
-        </table>
         <table width="100%" style="width: 100%; border-collapse: collapse;">
           <tr>
             <td width="100%" style="width: 100%; text-align: center; padding: 15px; font-style: italic; border: 1.5px dashed #000;">
@@ -504,24 +501,16 @@ const [copiedLink, setCopiedLink] = useState(false);
 
     return os.order_equipments.map((eqItem) => {
       const categories = eqItem.categories || [];
-      const matchedTemplate = templates.find(
-        (t) => t.id === eqItem.template || t.name === eqItem.template_name
-      );
-      const photos = eqItem.photos || (matchedTemplate && matchedTemplate.photos) || (eqItem.template && eqItem.template.photos) || [];
-
       const categoriesHtml = categories.map((cat) => {
         const items = cat.items || [];
-        const itemsHtml = items.length > 0 
-          ? items.map((item) => {
-              const obsValue = item.observation || item.value || "";
-              return `
-                <tr>
-                  <td width="68%" style="width: 68%; border: 1.5px solid #000; padding: 4px 6px;">${item.label}</td>
-                  <td width="12%" style="width: 12%; border: 1.5px solid #000; padding: 4px 6px; text-align: center; font-weight: bold;">${item.status || "SIM"}</td>
-                  <td width="20%" style="width: 20%; border: 1.5px solid #000; padding: 4px 6px; text-align: center;">${obsValue}</td>
-                </tr>
-              `;
-            }).join("")
+        const itemsHtml = items.length > 0
+          ? items.map((item) => `
+              <tr>
+                <td width="68%" style="width: 68%; border: 1.5px solid #000; padding: 4px 6px;">${item.label}</td>
+                <td width="12%" style="width: 12%; border: 1.5px solid #000; padding: 4px 6px; text-align: center; font-weight: bold;">${item.status || "SIM"}</td>
+                <td width="20%" style="width: 20%; border: 1.5px solid #000; padding: 4px 6px; text-align: center;">${item.observation || item.value || ""}</td>
+              </tr>
+            `).join("")
           : `
               <tr>
                 <td width="100%" colspan="3" style="width: 100%; border: 1.5px solid #000; padding: 4px 6px; text-align: center; font-style: italic;">Nenhum item nesta categoria.</td>
@@ -535,61 +524,57 @@ const [copiedLink, setCopiedLink] = useState(false);
                 <th width="100%" colspan="3" style="width: 100%; border: 1.5px solid #000; padding: 5px 6px; text-align: left; text-transform: uppercase; font-size: 9.5pt;">${cat.title}</th>
               </tr>
             </thead>
-            <tbody>
-              ${itemsHtml}
-            </tbody>
+            <tbody>${itemsHtml}</tbody>
           </table>
         `;
       }).join("");
 
-      const photosHtml = photos.length > 0 ? `
-        <table width="100%" style="width: 100% !important; border-collapse: collapse; mso-yfti-tbllook: 1194;">
-          <tr><td style="border: none; height: 14px; font-size: 1px; line-height: 1px; padding: 0;">&nbsp;</td></tr>
-        </table>
-        <table width="100%" style="width: 100% !important; table-layout: fixed; border-collapse: collapse;">
-          <tr style="background-color: #333; color: #fff;">
-            <td width="100%" colspan="2" style="width: 100%; border: 1.5px solid #000; padding: 5px 6px; font-weight: bold; font-size: 10pt; text-transform: uppercase;">
-              RELATÓRIO FOTOGRÁFICO - ${eqItem.equipment_name || "EQUIPAMENTO"}
-            </td>
-          </tr>
-          ${photos.reduce((rows, photo, index) => {
-            if (index % 2 === 0) rows.push([]);
-            rows[rows.length - 1].push(photo);
-            return rows;
-          }, []).map(row => `
-            <tr>
-              ${row.map(p => `
-                <td width="50%" style="width: 50%; border: 1.5px solid #000; padding: 8px; text-align: center; vertical-align: top;">
-                  <div style="background-color: #f9f9f9; border: 1px solid #ccc; padding: 6px; margin-bottom: 4px; height: 150px;">
-                    <img src="${p.image}" width="220" height="135" style="width: 220px; height: 135px; max-height: 135px; object-fit: contain; display: block; margin: 0 auto;" />
-                  </div>
-                  <div style="font-size: 8.5pt; font-weight: bold; text-align: center; background: #f0f0f0; padding: 3px; border: 1px solid #ddd;">
-                    ${p.label || "Sem descrição"}
-                  </div>
-                </td>
-              `).join("")}
-              ${row.length === 1 ? '<td width="50%" style="width: 50%; border: 1.5px solid #000; padding: 8px;"></td>' : ''}
-            </tr>
-          `).join("")}
-        </table>
-      ` : "";
-
       return `
-        <!-- Espaçador antes do bloco de equipamento -->
-        <table width="100%" style="width: 100% !important; border-collapse: collapse; mso-yfti-tbllook: 1194;">
-          <tr><td style="border: none; height: 14px; font-size: 1px; line-height: 1px; padding: 0;">&nbsp;</td></tr>
-        </table>
-        <table width="100%" style="width: 100% !important; table-layout: fixed; border-collapse: collapse;">
+        <table width="100%" style="width: 100%; border-collapse: collapse; margin-top: 14px;">
           <tr style="background-color: #e5e5e5;">
-            <td width="100%" style="width: 100%; border: 1.5px solid #000; padding: 5px 6px; font-weight: bold; font-size: 10pt; text-transform: uppercase;">
+            <td style="border: 1.5px solid #000; padding: 5px 6px; font-weight: bold; font-size: 10pt; text-transform: uppercase;">
               EQUIPAMENTO: ${eqItem.equipment_name || eqItem.equipment}
             </td>
           </tr>
         </table>
         ${categoriesHtml}
-        ${photosHtml}
       `;
     }).join("");
+  };
+
+  const renderOrderPhotosHtml = () => {
+    if (!orderPhotos.length) return "";
+
+    const rows = orderPhotos.reduce((result, photo, index) => {
+      if (index % 2 === 0) result.push([]);
+      result[result.length - 1].push(photo);
+      return result;
+    }, []);
+
+    return `
+      <table width="100%" style="width: 100%; border-collapse: collapse; margin-top: 16px;">
+        <tr style="background-color: #333; color: #fff;">
+          <td colspan="2" style="border: 1.5px solid #000; padding: 6px; font-weight: bold; font-size: 10pt; text-transform: uppercase;">
+            RELATÓRIO FOTOGRÁFICO DA ORDEM DE SERVIÇO
+          </td>
+        </tr>
+        ${rows.map((row) => `
+          <tr>
+            ${row.map((photo) => `
+              <td width="50%" style="width: 50%; border: 1.5px solid #000; padding: 8px; text-align: center; vertical-align: top;">
+                <div style="background-color: #f9f9f9; border: 1px solid #ccc; padding: 6px; margin-bottom: 4px; height: 150px;">
+                  <img src="${photo.image}" width="220" height="135" style="width: 220px; height: 135px; max-height: 135px; object-fit: contain; display: block; margin: 0 auto;" />
+                </div>
+                <div style="font-size: 8.5pt; font-weight: bold; text-align: center; background: #f0f0f0; padding: 3px; border: 1px solid #ddd;">
+                  ${photo.label || "Sem descrição"}
+                </div>
+              </td>
+            `).join("")}
+            ${row.length === 1 ? '<td width="50%" style="width: 50%; border: 1.5px solid #000; padding: 8px;"></td>' : ""}
+          </tr>
+        `).join("")}
+      </table>
+    `;
   };
 
   const wordHtmlContent = `
@@ -723,6 +708,7 @@ const [copiedLink, setCopiedLink] = useState(false);
       ` : ""}
 
       ${renderEquipmentsHtml()}
+      ${renderOrderPhotosHtml()}
 
       ${os.complementary_services ? `
         <table width="100%" style="width: 100% !important; border-collapse: collapse; mso-yfti-tbllook: 1194;">
@@ -1001,6 +987,16 @@ const [copiedLink, setCopiedLink] = useState(false);
                     </button>
 
                     <button
+                      type="button"
+                      onClick={() => handleOpenPhotosModal(os)}
+                      disabled={isLoading}
+                      className="inline-flex items-center gap-2 rounded-xl border border-violet-300 bg-violet-50 px-4 py-2.5 text-xs font-bold text-violet-800 shadow-sm transition hover:bg-violet-100 disabled:opacity-50"
+                    >
+                      <Camera size={15} />
+                      Anexar / Gerir Fotos
+                    </button>
+
+                    <button
                       onClick={() => handleExecuteOrder(os)}
                       className="inline-flex items-center gap-2 rounded-xl border border-teal-600 bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700"
                     >
@@ -1099,6 +1095,15 @@ const [copiedLink, setCopiedLink] = useState(false);
                     className="min-h-10 px-2 py-2 bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50"
                   >
                     <ClipboardList size={14} /> Ver Checklist
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenPhotosModal(os)}
+                    disabled={isLoading}
+                    className="min-h-10 px-2 py-2 bg-violet-50 text-violet-800 border border-violet-200 hover:bg-violet-100 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                  >
+                    <Camera size={14} /> Anexar / Gerir Fotos
                   </button>
 
                   <button
@@ -1234,6 +1239,16 @@ const [copiedLink, setCopiedLink] = useState(false);
         isLoading={isSavingChecklist}
         equipments={equipments}
         templateToEdit={templateToEdit}
+      />
+
+      <ServiceOrderPhotosModal
+        isOpen={isPhotosModalOpen}
+        onClose={() => {
+          setIsPhotosModalOpen(false);
+          setOrderForPhotos(null);
+        }}
+        serviceOrder={orderForPhotos}
+        onUpdated={handlePhotosUpdated}
       />
 
       <ExecuteServiceOrderModal

@@ -24,106 +24,72 @@ export function buildServiceOrderReportHtml(os, templates = [], { autoPrint = fa
       `;
     }
 
-    return os.order_equipments
-      .map((eqItem) => {
-        const categories = eqItem.categories || [];
-        const matchedTemplate = templates.find(
-          (t) => t.id === eqItem.template || t.name === eqItem.template_name
-        );
-        const photos =
-          eqItem.photos ||
-          (matchedTemplate && matchedTemplate.photos) ||
-          (eqItem.template && eqItem.template.photos) ||
-          [];
+    return os.order_equipments.map((eqItem) => {
+      const categories = eqItem.categories || [];
 
-        if (categories.length === 0 && photos.length === 0) {
-          return `
-            <div class="section-title">Equipamento: ${eqItem.equipment_name || eqItem.equipment}</div>
-            <div style="text-align: center; padding: 10px; font-style: italic; color: #666; border: 1px solid #000; margin-bottom: 8px;">
-              Template de checklist não vinculado ou sem categorias.
-            </div>
-          `;
-        }
-
-        const categoriesHtml = categories
-          .map((cat) => {
-            const items = cat.items || [];
-            const itemsHtml =
-              items.length > 0
-                ? items
-                    .map(
-                      (item) => `
-                <tr>
-                  <td class="col-label">${item.label}</td>
-                  <td class="col-status">${item.status || "SIM"}</td>
-                  <td class="col-obs">${item.observation || item.value || ""}</td>
-                </tr>
-              `
-                    )
-                    .join("")
-                : `
-                <tr>
-                  <td colspan="3" style="text-align: center; font-style: italic; color: #666;">Nenhum item nesta categoria.</td>
-                </tr>
-              `;
-
-            return `
-            <table class="checklist-table">
-              <thead>
-                <tr class="cat-header">
-                  <th colspan="3" style="text-align: left;">${cat.title}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${itemsHtml}
-              </tbody>
-            </table>
-          `;
-          })
-          .join("");
-
-        const photosHtml =
-          photos.length > 0
-            ? `
-          <div class="photo-section-title">Relatório Fotográfico - ${eqItem.equipment_name || "Equipamento"}</div>
-          <table class="photo-grid">
-            ${photos
-              .reduce((rows, photo, index) => {
-                if (index % 2 === 0) rows.push([]);
-                rows[rows.length - 1].push(photo);
-                return rows;
-              }, [])
-              .map(
-                (row) => `
+      const categoriesHtml = categories.map((cat) => {
+        const items = cat.items || [];
+        const itemsHtml = items.length > 0
+          ? items.map((item) => `
               <tr>
-                ${row
-                  .map(
-                    (p) => `
-                  <td class="photo-cell">
-                    <div class="photo-container">
-                      <img src="${p.image}" class="photo-img" alt="Foto de Inspeção" />
-                    </div>
-                    <div class="photo-caption">${p.label || "Sem descrição"}</div>
-                  </td>
-                `
-                  )
-                  .join("")}
-                ${row.length === 1 ? '<td class="photo-cell" style="border: 1.5px solid #000;"></td>' : ""}
+                <td class="col-label">${item.label}</td>
+                <td class="col-status">${item.status || "SIM"}</td>
+                <td class="col-obs">${item.observation || item.value || ""}</td>
               </tr>
-            `
-              )
-              .join("")}
-          </table>
-        `
-            : "";
+            `).join("")
+          : `
+              <tr>
+                <td colspan="3" style="text-align: center; font-style: italic; color: #666;">Nenhum item nesta categoria.</td>
+              </tr>
+            `;
 
         return `
-          <div class="section-title">Equipamento: ${eqItem.equipment_name || eqItem.equipment}</div>
-          ${categoriesHtml}
-          ${photosHtml}
+          <table class="checklist-table">
+            <thead>
+              <tr class="cat-header">
+                <th colspan="3" style="text-align: left;">${cat.title}</th>
+              </tr>
+            </thead>
+            <tbody>${itemsHtml}</tbody>
+          </table>
         `;
-      })
-      .join("");
+      }).join("");
+
+      return `
+        <div class="section-title">Equipamento: ${eqItem.equipment_name || eqItem.equipment}</div>
+        ${categoriesHtml || '<div style="text-align:center;padding:8px;font-style:italic;color:#666;">Sem categorias de checklist.</div>'}
+      `;
+    }).join("");
+  };
+
+  const renderOrderPhotosHtml = () => {
+    const photos = os.photos || [];
+    if (!photos.length) return "";
+
+    const rows = photos.reduce((result, photo, index) => {
+      if (index % 2 === 0) result.push([]);
+      result[result.length - 1].push(photo);
+      return result;
+    }, []);
+
+    return `
+      <div class="photo-section-title">Relatório Fotográfico da Ordem de Serviço</div>
+      <table class="photo-grid">
+        ${rows.map((row) => `
+          <tr>
+            ${row.map((photo) => `
+              <td class="photo-cell">
+                <div class="photo-container">
+                  <img src="${photo.image}" class="photo-img" alt="Fotografia da Ordem de Serviço" />
+                </div>
+                <div class="photo-caption">${photo.label || "Sem descrição"}</div>
+              </td>
+            `).join("")}
+            ${row.length === 1 ? '<td class="photo-cell" style="border: 1.5px solid #000;"></td>' : ""}
+          </tr>
+        `).join("")}
+      </table>
+    `;
   };
 
   const clientSig = os.signature_details?.client_signature || os.signature?.client_signature || null;
@@ -434,6 +400,7 @@ export function buildServiceOrderReportHtml(os, templates = [], { autoPrint = fa
         }
 
         ${renderEquipmentsHtml()}
+        ${renderOrderPhotosHtml()}
 
         ${
           os.complementary_services
